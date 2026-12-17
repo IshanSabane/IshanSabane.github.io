@@ -14,12 +14,21 @@ const kindLabel: Record<string, string> = {
   teaching: 'Teaching',
 };
 
+function formatMonth(value: string) {
+  // Accept YYYY-MM or pass through labels like "Present"
+  const m = /^(\d{4})-(\d{2})$/.exec(value);
+  if (!m) return value;
+  const months = ['Jan', 'Feb', 'Mar', 'Apr', 'May', 'Jun', 'Jul', 'Aug', 'Sep', 'Oct', 'Nov', 'Dec'];
+  const idx = Number(m[2]) - 1;
+  return `${months[idx] ?? m[2]} ${m[1]}`;
+}
+
 function formatRange(start?: string, end?: string) {
-  // Leave blank when dates are unknown — do not invent or fall back to kind.
+  // Leave blank when dates are unknown — never invent.
   if (!start && !end) return '';
-  if (!start) return end || '';
-  if (!end) return start;
-  return `${start} – ${end}`;
+  if (!start) return formatMonth(end || '');
+  if (!end) return formatMonth(start);
+  return `${formatMonth(start)} – ${formatMonth(end)}`;
 }
 ---
 <BaseLayout title="Experience" description="Industry roles, internships, research assistantships, and teaching.">
@@ -29,48 +38,53 @@ function formatRange(start?: string, end?: string) {
     <p class="lede">Production AI systems alongside academic appointments.</p>
   </section>
 
-  <section class="timeline section">
-    {rendered.map(({ entry, Content }) => {
+  <ol class="exp-timeline section">
+    {rendered.map(({ entry, Content }, i) => {
       const range = formatRange(entry.data.start, entry.data.end);
-      const heading = entry.data.role || entry.data.company;
+      const role = entry.data.role || entry.data.company;
+      const showCompany = Boolean(entry.data.role);
+      const circular = entry.data.logo?.includes('alphasense');
       return (
-        <article class="timeline-item">
-          <div class="timeline-meta">
-            {/* TODO: Meltwater (and other unknown) employment dates */}
-            {range && <div class="faint date">{range}</div>}
-            <span class="tag">{kindLabel[entry.data.kind]}</span>
+        <li class="exp-item">
+          <div class="exp-rail" aria-hidden="true">
+            {entry.data.logo ? (
+              <img
+                class:list={['exp-logo', { circular }]}
+                src={entry.data.logo}
+                alt=""
+                width="40"
+                height="40"
+                loading="lazy"
+              />
+            ) : (
+              <span class="exp-dot" />
+            )}
+            {i < rendered.length - 1 && <span class="exp-line" />}
           </div>
-          <div>
-            <div class="role-row">
-              {entry.data.logo && (
-                <img
-                  class="company-logo"
-                  src={entry.data.logo}
-                  alt=""
-                  width="40"
-                  height="40"
-                  loading="lazy"
-                />
-              )}
-              <div>
-                <h2>{heading}</h2>
-                {entry.data.role && (
-                  <p class="muted company">{entry.data.company}</p>
-                )}
+          <div class="exp-body">
+            <div class="exp-head">
+              <div class="exp-title-block">
+                <h2 class="exp-title">
+                  {role}
+                  {showCompany && <span class="exp-company"> · {entry.data.company}</span>}
+                </h2>
+                {/* TODO: Meltwater (and other unknown) employment dates */}
+                {range && <time class="exp-date">{range}</time>}
               </div>
+              <span class="exp-badge">{kindLabel[entry.data.kind]}</span>
             </div>
-            <div class="prose">
+            <div class="exp-desc prose">
               <Content />
             </div>
           </div>
-        </article>
+        </li>
       );
     })}
-  </section>
+  </ol>
 
-  <section class="section panel" style="padding: 1.2rem;">
-    <h2 style="margin-bottom: 0.5rem;">Education</h2>
-    <ul class="muted">
+  <section class="section education">
+    <h2>Education</h2>
+    <ul class="edu-list">
       <li><strong>MSEE</strong>, Stanford University (2024)</li>
       <li><strong>B.Tech + M.Tech</strong> (dual degree), IIT Madras — Engineering Design and Data Science (2017–2022)</li>
     </ul>
@@ -78,43 +92,157 @@ function formatRange(start?: string, end?: string) {
 </BaseLayout>
 
 <style>
-  .timeline-meta {
+  .exp-timeline {
+    list-style: none;
+    margin: 0;
+    padding: 0;
+    display: grid;
+    gap: 0;
+  }
+
+  .exp-item {
+    display: grid;
+    grid-template-columns: 40px 1fr;
+    gap: 1.1rem;
+    padding: 1.15rem 0;
+    border-bottom: 1px solid var(--border);
+  }
+
+  .exp-item:last-child {
+    border-bottom: none;
+  }
+
+  .exp-rail {
+    position: relative;
     display: flex;
     flex-direction: column;
-    gap: 0.55rem;
+    align-items: center;
   }
 
-  .date {
-    font-family: var(--font-mono);
-    font-size: 0.82rem;
-  }
-
-  .tag {
-    align-self: start;
-  }
-
-  .role-row {
-    display: flex;
-    align-items: flex-start;
-    gap: 0.85rem;
-    margin-bottom: 0.55rem;
-  }
-
-  .company-logo {
+  .exp-logo {
     width: 40px;
     height: 40px;
     object-fit: contain;
-    flex-shrink: 0;
     border-radius: 8px;
     background: #fff;
     border: 1px solid var(--border);
+    z-index: 1;
   }
 
-  .role-row h2 {
-    font-size: 1.25rem;
+  .exp-logo.circular {
+    border-radius: 50%;
+    padding: 4px;
   }
 
-  .company {
-    margin: 0.25rem 0 0;
+  .exp-dot {
+    width: 12px;
+    height: 12px;
+    margin-top: 14px;
+    border-radius: 50%;
+    background: var(--accent);
+    border: 2px solid #fff;
+    box-shadow: 0 0 0 1px var(--border-strong);
+    z-index: 1;
+  }
+
+  .exp-line {
+    flex: 1;
+    width: 1px;
+    margin-top: 0.35rem;
+    background: var(--border-strong);
+    min-height: 1.5rem;
+  }
+
+  .exp-head {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: baseline;
+    gap: 0.55rem 0.85rem;
+    margin-bottom: 0.35rem;
+  }
+
+  .exp-title-block {
+    flex: 1 1 14rem;
+    display: flex;
+    flex-wrap: nowrap;
+    align-items: baseline;
+    justify-content: space-between;
+    gap: 1rem;
+    min-width: 0;
+  }
+
+  .exp-title {
+    font-size: 1.05rem;
+    font-weight: 600;
+    letter-spacing: -0.02em;
+    margin: 0;
+    min-width: 0;
+  }
+
+  .exp-company {
+    font-weight: 500;
+    color: var(--text-muted);
+  }
+
+  .exp-date {
+    flex-shrink: 0;
+    font-family: var(--font-mono);
+    font-size: 0.78rem;
+    font-weight: 500;
+    letter-spacing: 0.02em;
+    color: var(--text-faint);
+    white-space: nowrap;
+  }
+
+  .exp-badge {
+    display: inline-flex;
+    padding: 0.12rem 0.45rem;
+    border-radius: 999px;
+    background: var(--accent-soft);
+    color: var(--accent-strong);
+    font-family: var(--font-mono);
+    font-size: 0.68rem;
+    font-weight: 500;
+    letter-spacing: 0.06em;
+    text-transform: uppercase;
+    white-space: nowrap;
+  }
+
+  .exp-desc {
+    margin: 0;
+    max-width: 42rem;
+  }
+
+  .exp-desc :global(p) {
+    margin: 0.15rem 0 0;
+    font-size: 0.98rem;
+    line-height: 1.55;
+  }
+
+  .education h2 {
+    font-size: 1.2rem;
+    margin-bottom: 0.65rem;
+  }
+
+  .edu-list {
+    margin: 0;
+    padding-left: 1.1rem;
+    color: var(--text-muted);
+  }
+
+  .edu-list li + li {
+    margin-top: 0.35rem;
+  }
+
+  @media (max-width: 720px) {
+    .exp-title-block {
+      flex-wrap: wrap;
+      gap: 0.2rem 0.75rem;
+    }
+
+    .exp-date {
+      width: 100%;
+      order: 2;
+    }
   }
 </style>

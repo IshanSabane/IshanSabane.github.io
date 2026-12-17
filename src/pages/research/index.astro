@@ -1,11 +1,33 @@
 ---
-import { getCollection, render } from 'astro:content';
+import { getCollection } from 'astro:content';
 import BaseLayout from '../../layouts/BaseLayout.astro';
 
 const entries = (await getCollection('research')).sort((a, b) => a.data.order - b.data.order);
-const rendered = await Promise.all(
-  entries.map(async (entry) => ({ entry, ...(await render(entry)) })),
-);
+
+function formatYear(date?: string) {
+  if (!date) return '';
+  const m = /^(\d{4})/.exec(date);
+  return m?.[1] ?? date;
+}
+
+function linkChips(paper?: string | null, github?: string | null) {
+  const chips: { href: string; label: string }[] = [];
+  if (paper) {
+    const lower = paper.toLowerCase();
+    if (lower.includes('arxiv.org/abs')) {
+      chips.push({ href: paper, label: 'arXiv' });
+    } else if (lower.includes('arxiv.org/pdf') || lower.endsWith('.pdf')) {
+      chips.push({ href: paper, label: 'PDF' });
+    } else if (lower.includes('dl.acm.org') || lower.includes('doi.org')) {
+      chips.push({ href: paper, label: 'PDF' });
+    } else {
+      chips.push({ href: paper, label: 'Paper' });
+    }
+  }
+  // TODO: github / code link when available
+  if (github) chips.push({ href: github, label: 'Code' });
+  return chips;
+}
 ---
 <BaseLayout title="Research" description="Research on prosthetic vision, dataset quality, and network anomaly detection.">
   <section class="section">
@@ -14,32 +36,124 @@ const rendered = await Promise.all(
     <p class="lede">Academic work spanning neural engineering, vision datasets, and systems.</p>
   </section>
 
-  <section class="section" style="display:grid; gap:1.25rem;">
-    {rendered.map(({ entry, Content }) => (
-      <article class="panel" style="padding: 1.25rem;">
-        <div class="entry-meta" style="margin-bottom: 0.6rem;">
-          {entry.data.venue && <span>{entry.data.venue}</span>}
-          {entry.data.date && <span>{entry.data.date}</span>}
-        </div>
-        <h2 style="margin-bottom: 0.5rem;">
-          <a href={`/research/${entry.id}`} style="color: inherit; text-decoration: none;">{entry.data.title}</a>
-        </h2>
-        {entry.data.image && (
-          <img src={entry.data.image} alt="" loading="lazy" style="width: min(100%, 28rem); border-radius: 10px; margin: 0.75rem 0;" />
-        )}
-        <div class="prose">
-          <Content />
-        </div>
-        <div class="btn-row">
-          {/* TODO: paper / github links when available */}
-          {entry.data.paper && (
-            <a class="btn btn-ghost" href={entry.data.paper} target="_blank" rel="noopener noreferrer">Paper</a>
+  <section class="pub-list section">
+    {entries.map((entry) => {
+      const year = formatYear(entry.data.date);
+      // Authors omitted until sourced — do not invent.
+      const meta = [entry.data.venue, year].filter(Boolean).join(' · ');
+      const chips = linkChips(entry.data.paper, entry.data.github);
+      return (
+        <article class="pub-row">
+          <div class="pub-main">
+            <h2 class="pub-title">
+              <a href={`/research/${entry.id}`}>{entry.data.title}</a>
+            </h2>
+            {meta && <p class="pub-meta">{meta}</p>}
+            <p class="pub-summary">{entry.data.summary}</p>
+          </div>
+          {chips.length > 0 && (
+            <div class="pub-chips">
+              {chips.map((chip) => (
+                <a class="chip" href={chip.href} target="_blank" rel="noopener noreferrer">
+                  {chip.label}
+                </a>
+              ))}
+            </div>
           )}
-          {entry.data.github && (
-            <a class="btn btn-ghost" href={entry.data.github} target="_blank" rel="noopener noreferrer">GitHub</a>
-          )}
-        </div>
-      </article>
-    ))}
+        </article>
+      );
+    })}
   </section>
 </BaseLayout>
+
+<style>
+  .pub-list {
+    display: grid;
+    gap: 0;
+  }
+
+  .pub-row {
+    display: grid;
+    grid-template-columns: 1fr auto;
+    gap: 1rem 1.5rem;
+    align-items: start;
+    padding: 1.15rem 0;
+    border-bottom: 1px solid var(--border);
+  }
+
+  .pub-row:last-child {
+    border-bottom: none;
+  }
+
+  .pub-title {
+    font-size: 1.05rem;
+    font-weight: 600;
+    letter-spacing: -0.02em;
+    margin: 0;
+  }
+
+  .pub-title a {
+    color: inherit;
+    text-decoration: none;
+  }
+
+  .pub-title a:hover {
+    color: var(--accent-strong);
+  }
+
+  .pub-meta {
+    margin: 0.3rem 0 0;
+    color: var(--text-faint);
+    font-size: 0.9rem;
+  }
+
+  .pub-summary {
+    margin: 0.45rem 0 0;
+    color: var(--text-muted);
+    font-size: 0.95rem;
+    line-height: 1.5;
+    max-width: 44rem;
+  }
+
+  .pub-chips {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 0.4rem;
+    justify-content: flex-end;
+    padding-top: 0.1rem;
+  }
+
+  .chip {
+    display: inline-flex;
+    align-items: center;
+    min-height: 1.7rem;
+    padding: 0.15rem 0.55rem;
+    border-radius: 999px;
+    border: 1px solid var(--border-strong);
+    background: #fff;
+    color: var(--text);
+    font-family: var(--font-mono);
+    font-size: 0.7rem;
+    font-weight: 500;
+    letter-spacing: 0.04em;
+    text-decoration: none;
+    text-transform: uppercase;
+  }
+
+  .chip:hover {
+    border-color: var(--accent);
+    color: var(--accent-strong);
+    background: var(--accent-soft);
+  }
+
+  @media (max-width: 720px) {
+    .pub-row {
+      grid-template-columns: 1fr;
+      gap: 0.65rem;
+    }
+
+    .pub-chips {
+      justify-content: flex-start;
+    }
+  }
+</style>
