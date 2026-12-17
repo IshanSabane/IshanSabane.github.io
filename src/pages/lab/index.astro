@@ -1,0 +1,45 @@
+---
+import { getCollection, render } from 'astro:content';
+import BaseLayout from '../../layouts/BaseLayout.astro';
+import TodoBadge from '../../components/TodoBadge.astro';
+import InteractiveDemo from '../../components/InteractiveDemo';
+
+const entries = (await getCollection('lab')).sort((a, b) => a.data.order - b.data.order);
+const rendered = await Promise.all(
+  entries.map(async (entry) => ({ entry, ...(await render(entry)) })),
+);
+---
+<BaseLayout title="Lab" description="Personal projects and interactive experiments scaffold.">
+  <section class="section">
+    <p class="eyebrow">Personal projects</p>
+    <h1>Lab</h1>
+    <p class="lede">
+      Mostly empty on purpose. This is where future interactive pages (WebGPU / WebLLM explorers) can live as islands.
+    </p>
+  </section>
+
+  <section class="section panel" style="padding: 1.25rem;">
+    <h2 style="margin-bottom: 0.75rem;">Island pattern demo</h2>
+    <InteractiveDemo client:load />
+  </section>
+
+  <section class="section" style="display:grid; gap:1rem;">
+    {rendered.length === 0 ? (
+      <div class="empty-state">Nothing here yet.</div>
+    ) : (
+      rendered.map(({ entry, Content }) => (
+        <article class="panel" style="padding: 1.2rem;">
+          <div class="entry-meta">
+            <span class="tag">{entry.data.status}</span>
+            {entry.data.todos?.length > 0 && <TodoBadge />}
+          </div>
+          <h2 style="margin: 0.55rem 0;">{entry.data.title}</h2>
+          <p class="muted">{entry.data.summary}</p>
+          <div class="prose">
+            <Content />
+          </div>
+        </article>
+      ))
+    )}
+  </section>
+</BaseLayout>

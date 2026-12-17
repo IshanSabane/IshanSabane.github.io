@@ -1,0 +1,32 @@
+---
+import { getCollection } from 'astro:content';
+import BaseLayout from '../../layouts/BaseLayout.astro';
+import TodoBadge from '../../components/TodoBadge.astro';
+
+const photos = (await getCollection('photography')).sort((a, b) => a.data.order - b.data.order);
+---
+<BaseLayout title="Photography" description="Photography gallery scaffold — replace placeholders with real frames.">
+  <section class="section">
+    <p class="eyebrow">Photography</p>
+    <h1>Gallery</h1>
+    <p class="lede">
+      Scaffold only. Replace the placeholder SVGs in <code>public/images/photography/</code> and update the Markdown entries.
+    </p>
+  </section>
+
+  <section class="card-grid section">
+    {photos.map((photo) => (
+      <figure class="entry-card" style="margin:0">
+        <img src={photo.data.image} alt={photo.data.title} loading="lazy" />
+        <figcaption>
+          <div class="entry-meta">
+            {photo.data.placeholder && <TodoBadge label="Placeholder" />}
+            {photo.data.location && <span>{photo.data.location}</span>}
+          </div>
+          <h3 style="margin-top:0.45rem">{photo.data.title}</h3>
+          {photo.data.caption && <p class="muted" style="margin:0.35rem 0 0">{photo.data.caption}</p>}
+        </figcaption>
+      </figure>
+    ))}
+  </section>
+</BaseLayout>

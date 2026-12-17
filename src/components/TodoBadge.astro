@@ -1,0 +1,7 @@
+---
+interface Props {
+  label?: string;
+}
+const { label = 'TODO' } = Astro.props;
+---
+<span class="todo-badge" title="Needs a real value from the site owner">{label}</span>

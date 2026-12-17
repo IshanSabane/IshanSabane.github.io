@@ -1,0 +1,43 @@
+---
+import { getCollection, render } from 'astro:content';
+import BaseLayout from '../../layouts/BaseLayout.astro';
+import TodoBadge from '../../components/TodoBadge.astro';
+
+export async function getStaticPaths() {
+  const entries = await getCollection('research');
+  return entries.map((entry) => ({
+    params: { id: entry.id },
+    props: { entry },
+  }));
+}
+
+const { entry } = Astro.props;
+const { Content } = await render(entry);
+---
+<BaseLayout title={entry.data.title} description={entry.data.summary}>
+  <p><a href="/research">← Research</a></p>
+  <article class="section panel" style="padding: 1.4rem; margin-top: 1rem;">
+    <p class="eyebrow">{entry.data.venue ?? 'Research'}</p>
+    <h1>{entry.data.title}</h1>
+    <div class="entry-meta" style="margin: 0.8rem 0 1rem;">
+      {entry.data.date && <span>{entry.data.date}</span>}
+      {!entry.data.github && <TodoBadge label="TODO: GitHub" />}
+    </div>
+    {entry.data.image && (
+      <img src={entry.data.image} alt="" style="width: min(100%, 36rem); border-radius: 12px; margin-bottom: 1rem;" />
+    )}
+    <div class="prose">
+      <Content />
+    </div>
+    <div class="btn-row">
+      {entry.data.paper && (
+        <a class="btn btn-primary" href={entry.data.paper} target="_blank" rel="noopener noreferrer">Paper</a>
+      )}
+      {entry.data.github ? (
+        <a class="btn btn-ghost" href={entry.data.github} target="_blank" rel="noopener noreferrer">GitHub</a>
+      ) : (
+        <TodoBadge label="TODO: GitHub" />
+      )}
+    </div>
+  </article>
+</BaseLayout>

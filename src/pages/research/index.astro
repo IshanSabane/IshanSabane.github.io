@@ -1,0 +1,51 @@
+---
+import { getCollection, render } from 'astro:content';
+import BaseLayout from '../../layouts/BaseLayout.astro';
+import TodoBadge from '../../components/TodoBadge.astro';
+
+const entries = (await getCollection('research')).sort((a, b) => a.data.order - b.data.order);
+const rendered = await Promise.all(
+  entries.map(async (entry) => ({ entry, ...(await render(entry)) })),
+);
+---
+<BaseLayout title="Research" description="Research on prosthetic vision, dataset quality, and network anomaly detection.">
+  <section class="section">
+    <p class="eyebrow">Research</p>
+    <h1>Publications & projects</h1>
+    <p class="lede">Balanced academic work spanning neural engineering, vision datasets, and systems. Unknown metadata is marked TODO rather than invented.</p>
+  </section>
+
+  <section class="section" style="display:grid; gap:1.25rem;">
+    {rendered.map(({ entry, Content }) => (
+      <article class="panel" style="padding: 1.25rem;">
+        <div class="entry-meta" style="margin-bottom: 0.6rem;">
+          {entry.data.venue && <span>{entry.data.venue}</span>}
+          {entry.data.date && <span>{entry.data.date}</span>}
+          {!entry.data.github && <TodoBadge label="TODO: GitHub" />}
+          {entry.data.todos?.length > 0 && <TodoBadge />}
+        </div>
+        <h2 style="margin-bottom: 0.5rem;">
+          <a href={`/research/${entry.id}`} style="color: inherit; text-decoration: none;">{entry.data.title}</a>
+        </h2>
+        {entry.data.image && (
+          <img src={entry.data.image} alt="" loading="lazy" style="width: min(100%, 28rem); border-radius: 10px; margin: 0.75rem 0;" />
+        )}
+        <div class="prose">
+          <Content />
+        </div>
+        <div class="btn-row">
+          {entry.data.paper ? (
+            <a class="btn btn-ghost" href={entry.data.paper} target="_blank" rel="noopener noreferrer">Paper</a>
+          ) : (
+            <TodoBadge label="TODO: paper" />
+          )}
+          {entry.data.github ? (
+            <a class="btn btn-ghost" href={entry.data.github} target="_blank" rel="noopener noreferrer">GitHub</a>
+          ) : (
+            <TodoBadge label="TODO: GitHub" />
+          )}
+        </div>
+      </article>
+    ))}
+  </section>
+</BaseLayout>

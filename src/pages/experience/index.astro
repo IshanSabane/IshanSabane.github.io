@@ -1,0 +1,60 @@
+---
+import { getCollection, render } from 'astro:content';
+import BaseLayout from '../../layouts/BaseLayout.astro';
+import TodoBadge from '../../components/TodoBadge.astro';
+
+const entries = (await getCollection('experience')).sort((a, b) => a.data.order - b.data.order);
+const rendered = await Promise.all(
+  entries.map(async (entry) => ({ entry, ...(await render(entry)) })),
+);
+
+const kindLabel: Record<string, string> = {
+  'full-time': 'Full-time',
+  internship: 'Internship',
+  research: 'Research',
+  teaching: 'Teaching',
+};
+---
+<BaseLayout title="Experience" description="Industry roles, internships, research assistantships, and teaching.">
+  <section class="section">
+    <p class="eyebrow">Experience</p>
+    <h1>Industry & research roles</h1>
+    <p class="lede">Balanced emphasis on production AI systems and academic appointments. Dates marked TODO when not sourced.</p>
+  </section>
+
+  <section class="timeline section">
+    {rendered.map(({ entry, Content }) => (
+      <article class="timeline-item">
+        <div>
+          <div class="faint" style="font-family: var(--font-mono); font-size: 0.82rem;">
+            {entry.data.start}{entry.data.end ? ` – ${entry.data.end}` : ''}
+          </div>
+          <span class="tag" style="margin-top: 0.55rem;">{kindLabel[entry.data.kind]}</span>
+          {entry.data.logo && (
+            <img src={entry.data.logo} alt="" style="width: 3rem; height: 3rem; object-fit: contain; margin-top: 0.75rem;" />
+          )}
+        </div>
+        <div>
+          <h2 style="font-size: 1.25rem;">{entry.data.role}</h2>
+          <p class="muted" style="margin: 0.3rem 0 0.7rem;">{entry.data.company}</p>
+          {entry.data.todos?.length > 0 && (
+            <div style="margin-bottom: 0.6rem; display:flex; flex-wrap:wrap; gap:0.35rem;">
+              {entry.data.todos.map(() => <TodoBadge label="TODO" />)}
+            </div>
+          )}
+          <div class="prose">
+            <Content />
+          </div>
+        </div>
+      </article>
+    ))}
+  </section>
+
+  <section class="section panel" style="padding: 1.2rem;">
+    <h2 style="margin-bottom: 0.5rem;">Education</h2>
+    <ul class="muted">
+      <li><strong>MSEE</strong>, Stanford University (2024)</li>
+      <li><strong>B.Tech + M.Tech</strong> (dual degree), IIT Madras — Engineering Design and Data Science (2017–2022)</li>
+    </ul>
+  </section>
+</BaseLayout>

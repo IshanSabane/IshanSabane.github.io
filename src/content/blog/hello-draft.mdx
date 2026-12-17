@@ -1,0 +1,19 @@
+---
+title: "Draft: Notes on agent harnesses"
+description: Sample draft post showing how blog content is added as MDX. Marked draft — excluded from the public listing build filter.
+pubDate: 2026-03-01
+draft: true
+tags: [agents, draft]
+---
+
+import InteractiveDemo from '../../components/InteractiveDemo';
+
+This is a **sample draft** post. It lives in `src/content/blog/` so adding a real post is just dropping in another Markdown/MDX file.
+
+Because `draft: true`, the blog index hides it from the default listing (and the dynamic route will 404 for drafts in production builds). Flip the flag when ready to publish.
+
+## Island pattern
+
+The widget below is a client island — JavaScript loads only on this page:
+
+<InteractiveDemo client:load />

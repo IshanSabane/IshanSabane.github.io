@@ -1,0 +1,55 @@
+---
+import { getCollection } from 'astro:content';
+import BaseLayout from '../../layouts/BaseLayout.astro';
+
+const published = (await getCollection('blog'))
+  .filter((post) => !post.data.draft)
+  .sort((a, b) => b.data.pubDate.valueOf() - a.data.pubDate.valueOf());
+
+const drafts = (await getCollection('blog')).filter((post) => post.data.draft);
+---
+<BaseLayout title="Blog" description="Notes and write-ups. Add a Markdown/MDX file under src/content/blog to publish.">
+  <section class="section">
+    <p class="eyebrow">Blog</p>
+    <h1>Writing</h1>
+    <p class="lede">Add a post by dropping a Markdown or MDX file into <code>src/content/blog/</code>.</p>
+  </section>
+
+  {published.length === 0 ? (
+    <div class="empty-state section">
+      <h2 style="margin-bottom: 0.4rem;">No published posts yet</h2>
+      <p style="margin:0">
+        There is {drafts.length} draft sample
+        {drafts.length === 1 ? '' : 's'} in the repo (excluded from this list because
+        <code> draft: true</code>). Open a draft locally via its file route when you flip the flag.
+      </p>
+    </div>
+  ) : (
+    <section class="card-grid section">
+      {published.map((post) => (
+        <a class="entry-card" href={`/blog/${post.id}`}>
+          <div class="entry-meta">
+            <time datetime={post.data.pubDate.toISOString()}>
+              {post.data.pubDate.toLocaleDateString('en-US', { year: 'numeric', month: 'short', day: 'numeric' })}
+            </time>
+          </div>
+          <h3>{post.data.title}</h3>
+          <p class="muted" style="margin:0">{post.data.description}</p>
+        </a>
+      ))}
+    </section>
+  )}
+
+  {drafts.length > 0 && (
+    <section class="section panel" style="padding: 1.2rem;">
+      <h2 style="margin-bottom: 0.5rem;">Drafts (excluded from build listing)</h2>
+      <ul class="muted">
+        {drafts.map((post) => (
+          <li>
+            <a href={`/blog/${post.id}`}>{post.data.title}</a> — sample draft for the MDX island pattern
+          </li>
+        ))}
+      </ul>
+    </section>
+  )}
+</BaseLayout>

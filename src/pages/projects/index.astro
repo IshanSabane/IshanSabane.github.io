@@ -1,0 +1,43 @@
+---
+import { getCollection } from 'astro:content';
+import BaseLayout from '../../layouts/BaseLayout.astro';
+import EntryCard from '../../components/EntryCard.astro';
+import TodoBadge from '../../components/TodoBadge.astro';
+
+const entries = (await getCollection('projects')).sort((a, b) => a.data.order - b.data.order);
+---
+<BaseLayout title="Projects" description="Selected academic and course projects in ML, vision, RL, and data systems.">
+  <section class="section">
+    <p class="eyebrow">Academic</p>
+    <h1>Selected projects</h1>
+    <p class="lede">
+      Every project should link to a GitHub repo. Missing or previously broken links show a visible TODO.
+    </p>
+  </section>
+
+  <section class="card-grid section">
+    {entries.map((item) => (
+      <EntryCard
+        title={item.data.title}
+        summary={item.data.summary}
+        href={item.data.github ?? `/projects/${item.id}`}
+        image={item.data.image}
+        tags={item.data.tags}
+        githubMissing={!item.data.github}
+        external={Boolean(item.data.github)}
+      />
+    ))}
+  </section>
+
+  <section class="section panel" style="padding: 1.2rem;">
+    <h2 style="margin-bottom: 0.6rem;">Link TODOs</h2>
+    <ul class="muted">
+      {entries.filter((e) => !e.data.github).map((e) => (
+        <li>
+          <strong>{e.data.title}</strong> — <TodoBadge label="TODO: GitHub" />
+          {e.data.todos?.length ? ` (${e.data.todos.join('; ')})` : ''}
+        </li>
+      ))}
+    </ul>
+  </section>
+</BaseLayout>

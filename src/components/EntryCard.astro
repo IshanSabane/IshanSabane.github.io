@@ -1,0 +1,42 @@
+---
+import TodoBadge from './TodoBadge.astro';
+
+interface Props {
+  title: string;
+  summary: string;
+  href?: string | null;
+  image?: string | null;
+  meta?: string;
+  tags?: string[];
+  githubMissing?: boolean;
+  external?: boolean;
+}
+
+const {
+  title,
+  summary,
+  href,
+  image,
+  meta,
+  tags = [],
+  githubMissing = false,
+  external = false,
+} = Astro.props;
+
+const Tag = href ? 'a' : 'div';
+---
+<Tag
+  class="entry-card"
+  href={href ?? undefined}
+  target={external && href ? '_blank' : undefined}
+  rel={external && href ? 'noopener noreferrer' : undefined}
+>
+  {image && <img src={image} alt="" loading="lazy" width="640" height="400" />}
+  <div class="entry-meta">
+    {meta && <span>{meta}</span>}
+    {tags.map((tag) => <span class="tag">{tag}</span>)}
+    {githubMissing && <TodoBadge label="TODO: GitHub" />}
+  </div>
+  <h3>{title}</h3>
+  <p class="muted" style="margin:0">{summary}</p>
+</Tag>
