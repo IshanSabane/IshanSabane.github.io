@@ -24,46 +24,41 @@ function formatRange(start?: string, end?: string) {
 }
 ---
 <BaseLayout>
-  <section class="hero section panel" style="padding: clamp(1.5rem, 4vw, 2.5rem);">
-    <div class="hero-grid">
-      <div>
-        <p class="eyebrow">AI Engineer · Research</p>
-        <h1>Ishan Sabane</h1>
-        <p class="lede" style="margin-top: 1rem;">
-          AI Engineer II at AlphaSense, building production agentic systems — harnesses,
-          evaluation benchmarks, sandboxed tool use, and financial AI. Returning to academic
-          research with interests in physical AI, vision, robotics, and neural engineering.
-        </p>
-        <div class="btn-row">
-          <a class="btn btn-primary" href="/research">Research</a>
-          <a class="btn btn-ghost" href="/experience">Experience</a>
-          <a class="btn btn-ghost" href="/projects">Projects</a>
-        </div>
-      </div>
-      <div class="hero-aside">
-        <picture>
-          <source srcset="/images/profile.webp" type="image/webp" />
-          <img
-            class="portrait"
-            src="/images/profile.jpg"
-            alt="Portrait of Ishan Sabane"
-            width="600"
-            decoding="async"
-          />
-        </picture>
-        <ul class="cred-list">
-          <li>
-            <img class="cred-logo circular" src="/images/logos/alphasense.webp" alt="" width="18" height="18" />
-            <span>AI Engineer @ AlphaSense</span>
-          </li>
-          <li>
-            {/* Stanford / IITM logos not in repo — text only */}
-            <span>MSEE @ Stanford</span>
-          </li>
-          <li>
-            <span>B.Tech + M.Tech @ IIT Madras</span>
-          </li>
-        </ul>
+  <section class="hero section panel">
+    <div class="hero-stack">
+      <picture>
+        <source srcset="/images/profile.webp" type="image/webp" />
+        <img
+          class="portrait"
+          src="/images/profile.jpg"
+          alt="Portrait of Ishan Sabane"
+          width="600"
+          decoding="async"
+        />
+      </picture>
+      <ul class="cred-list">
+        <li>
+          <img class="cred-logo circular" src="/images/logos/alphasense.webp" alt="" width="18" height="18" />
+          <span>AI Engineer @ AlphaSense</span>
+        </li>
+        <li>
+          {/* Stanford / IITM logos not in repo — text only */}
+          <span>MSEE @ Stanford</span>
+        </li>
+        <li>
+          <span>B.Tech + M.Tech @ IIT Madras</span>
+        </li>
+      </ul>
+      <h1>Ishan Sabane</h1>
+      <p class="lede">
+        AI Engineer II at AlphaSense, building production agentic systems — harnesses,
+        evaluation benchmarks, sandboxed tool use, and financial AI. Returning to academic
+        research with interests in physical AI, vision, robotics, and neural engineering.
+      </p>
+      <div class="btn-row">
+        <a class="btn btn-primary" href="/research">Research</a>
+        <a class="btn btn-ghost" href="/experience">Experience</a>
+        <a class="btn btn-ghost" href="/projects">Projects</a>
       </div>
     </div>
   </section>
@@ -167,49 +162,56 @@ function formatRange(start?: string, end?: string) {
 </BaseLayout>
 
 <style>
-  .hero-grid {
-    display: grid;
-    grid-template-columns: 1.4fr auto;
-    gap: 2rem;
-    align-items: center;
+  .hero {
+    padding: clamp(1.4rem, 3.5vw, 2.1rem) clamp(1rem, 3vw, 1.75rem);
   }
 
-  .hero-aside {
+  .hero-stack {
     display: flex;
     flex-direction: column;
     align-items: center;
-    gap: 1.05rem;
+    text-align: center;
+    gap: 0.85rem;
+    max-width: 40rem; /* ~640px for bio comfort */
+    margin: 0 auto;
+  }
+
+  .hero-stack .portrait {
+    width: min(12rem, 48vw); /* ~192px */
+    max-width: 12rem;
   }
 
   .cred-list {
     list-style: none;
-    margin: 0;
+    margin: 0.15rem 0 0.25rem;
     padding: 0;
-    display: grid;
+    display: flex;
+    flex-wrap: wrap;
+    justify-content: center;
     gap: 0.4rem;
-    width: min(100%, 14rem);
   }
 
   .cred-list li {
-    display: flex;
+    display: inline-flex;
     align-items: center;
-    gap: 0.45rem;
+    gap: 0.4rem;
     min-height: 1.7rem;
-    padding: 0.28rem 0.55rem;
+    padding: 0.28rem 0.65rem;
     border: 1px solid var(--border);
     border-radius: 999px;
-    background: rgba(255, 255, 255, 0.88);
+    background: rgba(255, 255, 255, 0.92);
     color: var(--text-muted);
     font-family: var(--font-mono);
     font-size: 0.68rem;
     font-weight: 500;
     letter-spacing: 0.02em;
     line-height: 1.25;
+    white-space: nowrap;
   }
 
   .cred-logo {
-    width: 18px;
-    height: 18px;
+    width: 16px;
+    height: 16px;
     object-fit: contain;
     flex-shrink: 0;
     border-radius: 4px;
@@ -220,24 +222,27 @@ function formatRange(start?: string, end?: string) {
     border-radius: 50%;
   }
 
+  .hero-stack h1 {
+    margin-top: 0.15rem;
+  }
+
+  .hero-stack .lede {
+    margin: 0;
+    max-width: 40rem;
+  }
+
+  .hero-stack .btn-row {
+    margin-top: 0.35rem;
+    justify-content: center;
+  }
+
   .about p + p {
     margin-top: 0.9rem;
   }
 
   @media (max-width: 720px) {
-    .hero-grid {
-      grid-template-columns: 1fr;
-      justify-items: start;
-    }
-
-    .hero-aside {
-      align-items: flex-start;
-      width: 100%;
-    }
-
-    .cred-list {
-      width: 100%;
-      max-width: 18rem;
+    .cred-list li {
+      white-space: normal;
     }
   }
 </style>
