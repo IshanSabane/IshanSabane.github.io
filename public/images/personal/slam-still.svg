@@ -1,0 +1,59 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 960 180" role="img" aria-label="">
+  <defs>
+    <linearGradient id="sky" x1="0" y1="0" x2="0" y2="1">
+      <stop offset="0%" stop-color="#eef2f6"/>
+      <stop offset="100%" stop-color="#e4e9ef"/>
+    </linearGradient>
+  </defs>
+  <rect width="960" height="180" fill="url(#sky)"/>
+  <!-- gray street corridor (still from light SLAM scene palette) -->
+  <rect x="0" y="118" width="960" height="62" fill="#d8dde4"/>
+  <rect x="0" y="118" width="960" height="2" fill="#c5ccd6"/>
+  <g fill="#b8c0cb">
+    <rect x="40" y="34" width="70" height="84" rx="2"/>
+    <rect x="130" y="48" width="58" height="70" rx="2"/>
+    <rect x="210" y="28" width="82" height="90" rx="2"/>
+    <rect x="668" y="36" width="74" height="82" rx="2"/>
+    <rect x="762" y="22" width="90" height="96" rx="2"/>
+    <rect x="872" y="44" width="60" height="74" rx="2"/>
+  </g>
+  <g fill="#9aa5b3" opacity="0.55">
+    <rect x="52" y="48" width="14" height="18"/>
+    <rect x="74" y="48" width="14" height="18"/>
+    <rect x="52" y="74" width="14" height="18"/>
+    <rect x="74" y="74" width="14" height="18"/>
+    <rect x="228" y="42" width="16" height="20"/>
+    <rect x="252" y="42" width="16" height="20"/>
+    <rect x="228" y="70" width="16" height="20"/>
+    <rect x="252" y="70" width="16" height="20"/>
+    <rect x="780" y="38" width="16" height="20"/>
+    <rect x="806" y="38" width="16" height="20"/>
+    <rect x="780" y="66" width="16" height="20"/>
+    <rect x="806" y="66" width="16" height="20"/>
+  </g>
+  <!-- road vanishing -->
+  <polygon points="420,118 540,118 500,180 460,180" fill="#cfd5de"/>
+  <g stroke="#aeb7c3" stroke-width="2" stroke-dasharray="10 12" opacity="0.7">
+    <line x1="480" y1="122" x2="480" y2="176"/>
+  </g>
+  <!-- lidar / point-cloud points -->
+  <g>
+    <circle cx="310" cy="96" r="2.2" fill="#0f8f84" opacity="0.55"/>
+    <circle cx="338" cy="88" r="1.8" fill="#2a7a9b" opacity="0.5"/>
+    <circle cx="362" cy="102" r="2.4" fill="#0f8f84" opacity="0.45"/>
+    <circle cx="390" cy="84" r="1.6" fill="#0f8f84" opacity="0.55"/>
+    <circle cx="418" cy="98" r="2.1" fill="#2a7a9b" opacity="0.4"/>
+    <circle cx="448" cy="78" r="1.9" fill="#0f8f84" opacity="0.5"/>
+    <circle cx="476" cy="92" r="2.3" fill="#0f8f84" opacity="0.45"/>
+    <circle cx="504" cy="86" r="1.7" fill="#2a7a9b" opacity="0.5"/>
+    <circle cx="532" cy="100" r="2.2" fill="#0f8f84" opacity="0.4"/>
+    <circle cx="560" cy="82" r="1.8" fill="#0f8f84" opacity="0.55"/>
+    <circle cx="588" cy="94" r="2.0" fill="#2a7a9b" opacity="0.45"/>
+    <circle cx="616" cy="88" r="1.6" fill="#0f8f84" opacity="0.5"/>
+    <circle cx="350" cy="112" r="1.5" fill="#0f8f84" opacity="0.35"/>
+    <circle cx="430" cy="110" r="1.7" fill="#2a7a9b" opacity="0.35"/>
+    <circle cx="510" cy="114" r="1.6" fill="#0f8f84" opacity="0.35"/>
+    <circle cx="580" cy="108" r="1.8" fill="#0f8f84" opacity="0.3"/>
+  </g>
+  <path d="M300 108 Q480 62 660 110" fill="none" stroke="#0f8f84" stroke-opacity="0.22" stroke-width="1.5"/>
+</svg>

@@ -10,4 +10,8 @@ export default defineConfig({
   output: 'static',
   integrations: [react(), mdx()],
   prefetch: true,
+  redirects: {
+    '/projects': '/academic-projects',
+    '/projects/[id]': '/academic-projects/[id]',
+  },
 });

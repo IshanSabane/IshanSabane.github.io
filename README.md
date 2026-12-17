@@ -18,7 +18,8 @@ Static output lands in `dist/` (GitHub Pages user site, `base: /`).
 | Kind | Drop files in |
 | --- | --- |
 | Research | `src/content/research/` |
-| Projects | `src/content/projects/` |
+| Academic projects | `src/content/projects/` → `/academic-projects` |
+| Personal projects | `src/content/personal-projects/` → `/personal-projects` |
 | Experience | `src/content/experience/` |
 | Blog | `src/content/blog/` (`draft: true` hides from the index) |
 | Photography | `src/content/photography/` + images in `public/images/photography/` |

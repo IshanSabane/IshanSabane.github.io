@@ -2,7 +2,8 @@
 const path = Astro.url.pathname.replace(/\/$/, '') || '/';
 const links = [
   { href: '/research', label: 'Research' },
-  { href: '/projects', label: 'Projects' },
+  { href: '/academic-projects', label: 'Academic Projects' },
+  { href: '/personal-projects', label: 'Personal Projects' },
   { href: '/experience', label: 'Experience' },
   { href: '/blog', label: 'Blog' },
   { href: '/photography', label: 'Photography' },
@@ -87,12 +88,13 @@ function isActive(href: string) {
 
   .site-nav a {
     display: inline-flex;
-    padding: 0.45rem 0.7rem;
+    padding: 0.4rem 0.55rem;
     border-radius: 999px;
     color: var(--text-muted);
     text-decoration: none;
-    font-size: 0.92rem;
+    font-size: 0.86rem;
     font-weight: 550;
+    white-space: nowrap;
   }
 
   .site-nav a:hover,
@@ -131,7 +133,7 @@ function isActive(href: string) {
     border: 0;
   }
 
-  @media (max-width: 860px) {
+  @media (max-width: 1100px) {
     .nav-toggle {
       display: inline-flex;
     }

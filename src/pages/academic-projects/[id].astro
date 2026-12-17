@@ -14,7 +14,7 @@ const { entry } = Astro.props;
 const { Content } = await render(entry);
 ---
 <BaseLayout title={entry.data.title} description={entry.data.summary}>
-  <p><a href="/projects">← Projects</a></p>
+  <p><a href="/academic-projects">← Academic Projects</a></p>
   <article class="section panel" style="padding: 1.4rem; margin-top: 1rem;">
     <h1>{entry.data.title}</h1>
     <div class="entry-meta" style="margin: 0.8rem 0 1rem;">

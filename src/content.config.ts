@@ -17,19 +17,26 @@ const research = defineCollection({
   }),
 });
 
+const projectSchema = z.object({
+  title: z.string(),
+  summary: z.string(),
+  image: z.string().optional(),
+  github: z.string().nullable().optional(),
+  paper: z.string().nullable().optional(),
+  tags: z.array(z.string()).default([]),
+  order: z.number().default(99),
+  featured: z.boolean().default(false),
+  todos: z.array(z.string()).default([]),
+});
+
 const projects = defineCollection({
   loader: glob({ pattern: '**/*.{md,mdx}', base: './src/content/projects' }),
-  schema: z.object({
-    title: z.string(),
-    summary: z.string(),
-    image: z.string().optional(),
-    github: z.string().nullable().optional(),
-    paper: z.string().nullable().optional(),
-    tags: z.array(z.string()).default([]),
-    order: z.number().default(99),
-    featured: z.boolean().default(false),
-    todos: z.array(z.string()).default([]),
-  }),
+  schema: projectSchema,
+});
+
+const personalProjects = defineCollection({
+  loader: glob({ pattern: '**/*.{md,mdx}', base: './src/content/personal-projects' }),
+  schema: projectSchema,
 });
 
 const experience = defineCollection({
@@ -86,6 +93,7 @@ const lab = defineCollection({
 export const collections = {
   research,
   projects,
+  personalProjects,
   experience,
   blog,
   photography,

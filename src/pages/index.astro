@@ -55,10 +55,10 @@ function formatRange(start?: string, end?: string) {
         evaluation benchmarks, sandboxed tool use, and financial AI. Research background
         and ongoing interests in physical AI, vision, robotics, and neural engineering.
       </p>
-      <div class="btn-row">
+        <div class="btn-row">
         <a class="btn btn-primary" href="/research">Research</a>
         <a class="btn btn-ghost" href="/experience">Experience</a>
-        <a class="btn btn-ghost" href="/projects">Projects</a>
+        <a class="btn btn-ghost" href="/academic-projects">Academic Projects</a>
       </div>
     </div>
   </section>
@@ -132,15 +132,15 @@ function formatRange(start?: string, end?: string) {
 
   <section class="section">
     <div class="section-head">
-      <h2>Projects</h2>
-      <a href="/projects">All projects →</a>
+      <h2>Academic Projects</h2>
+      <a href="/academic-projects">All academic projects →</a>
     </div>
     <div class="card-grid">
       {projects.map((item) => (
         <EntryCard
           title={item.data.title}
           summary={item.data.summary}
-          href={item.data.github ?? `/projects/${item.id}`}
+          href={item.data.github ?? `/academic-projects/${item.id}`}
           image={item.data.image}
           tags={item.data.tags}
           external={Boolean(item.data.github)}
