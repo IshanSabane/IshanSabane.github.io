@@ -43,7 +43,7 @@ export default function InteractiveDemo() {
       <p
         style={{
           margin: '0 0 0.75rem',
-          fontFamily: 'IBM Plex Mono, monospace',
+          fontFamily: 'Geist Mono, ui-monospace, monospace',
           fontSize: '0.75rem',
           letterSpacing: '0.08em',
           textTransform: 'uppercase',
@@ -85,7 +85,7 @@ export default function InteractiveDemo() {
             }}
           >
             <span>{item}</span>
-            <span style={{ fontFamily: 'IBM Plex Mono, monospace', color: '#6b7c8c' }}>
+            <span style={{ fontFamily: 'Geist Mono, ui-monospace, monospace', color: '#6b7c8c' }}>
               {(score * 100).toFixed(0)}%
             </span>
           </li>

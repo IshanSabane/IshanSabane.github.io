@@ -1,3 +1,19 @@
+@font-face {
+  font-family: "Geist";
+  src: url("/fonts/Geist-Variable.woff2") format("woff2");
+  font-weight: 100 900;
+  font-style: normal;
+  font-display: swap;
+}
+
+@font-face {
+  font-family: "Geist Mono";
+  src: url("/fonts/GeistMono-Variable.woff2") format("woff2");
+  font-weight: 100 900;
+  font-style: normal;
+  font-display: swap;
+}
+
 :root {
   color-scheme: light;
   --bg: #f7f8fa;
@@ -16,9 +32,8 @@
   --radius-sm: 8px;
   --nav-h: 4rem;
   --content-w: 68rem;
-  --font-display: "Sora", "Segoe UI", sans-serif;
-  --font-body: "Figtree", "Segoe UI", sans-serif;
-  --font-mono: "IBM Plex Mono", ui-monospace, monospace;
+  --font-sans: "Geist", ui-sans-serif, system-ui, sans-serif;
+  --font-mono: "Geist Mono", ui-monospace, SFMono-Regular, Menlo, monospace;
 }
 
 *,
@@ -48,8 +63,9 @@ html {
 body {
   margin: 0;
   min-height: 100vh;
-  font-family: var(--font-body);
+  font-family: var(--font-sans);
   font-size: 1.05rem;
+  font-weight: 400;
   line-height: 1.65;
   color: var(--text);
   background: var(--bg);
@@ -134,8 +150,9 @@ a:hover {
 .eyebrow {
   margin: 0 0 0.4rem;
   font-family: var(--font-mono);
-  font-size: 0.78rem;
-  letter-spacing: 0.12em;
+  font-size: 0.75rem;
+  font-weight: 500;
+  letter-spacing: 0.08em;
   text-transform: uppercase;
   color: var(--accent);
 }
@@ -144,9 +161,9 @@ h1,
 h2,
 h3,
 h4 {
-  font-family: var(--font-display);
+  font-family: var(--font-sans);
   line-height: 1.15;
-  letter-spacing: -0.02em;
+  letter-spacing: -0.025em;
   font-weight: 600;
   margin: 0;
   color: var(--text);
@@ -154,6 +171,7 @@ h4 {
 
 h1 {
   font-size: clamp(2.2rem, 5vw, 3.4rem);
+  letter-spacing: -0.03em;
 }
 
 h2 {
@@ -162,6 +180,7 @@ h2 {
 
 h3 {
   font-size: 1.2rem;
+  letter-spacing: -0.02em;
 }
 
 .lede {
@@ -194,9 +213,10 @@ h3 {
   padding: 0.55rem 1.1rem;
   border-radius: 999px;
   border: 1px solid transparent;
-  font-family: var(--font-display);
+  font-family: var(--font-sans);
   font-size: 0.95rem;
-  font-weight: 600;
+  font-weight: 550;
+  letter-spacing: -0.01em;
   text-decoration: none;
   transition: background 160ms ease, border-color 160ms ease, color 160ms ease,
     transform 160ms ease;
@@ -275,8 +295,19 @@ h3 {
   border-radius: 999px;
   background: var(--accent-soft);
   color: var(--accent-strong);
-  font-size: 0.75rem;
-  font-weight: 600;
+  font-family: var(--font-mono);
+  font-size: 0.7rem;
+  font-weight: 500;
+  letter-spacing: 0.06em;
+  text-transform: uppercase;
+}
+
+code,
+kbd,
+samp,
+pre {
+  font-family: var(--font-mono);
+  font-size: 0.92em;
 }
 
 .prose {
