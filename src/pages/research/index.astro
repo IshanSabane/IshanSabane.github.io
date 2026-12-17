@@ -28,6 +28,13 @@ function linkChips(paper?: string | null, github?: string | null) {
   if (github) chips.push({ href: github, label: 'Code' });
   return chips;
 }
+
+/** Crop focus for research figures. */
+const imagePosition: Record<string, string> = {
+  'prosthetic-vision': 'center 40%',
+  'mislabel-detection': 'center 35%',
+  'network-anomaly': 'center 30%',
+};
 ---
 <BaseLayout title="Research" description="Research on prosthetic vision, dataset quality, and network anomaly detection.">
   <section class="page-header section">
@@ -35,30 +42,60 @@ function linkChips(paper?: string | null, github?: string | null) {
     <p class="lede">Academic work spanning neural engineering, vision datasets, and systems.</p>
   </section>
 
-  <section class="pub-list section">
+  <section class="entry-stack section">
     {entries.map((entry) => {
       const year = formatYear(entry.data.date);
       // Authors omitted until sourced — do not invent.
       const meta = [entry.data.venue, year].filter(Boolean).join(' · ');
       const chips = linkChips(entry.data.paper, entry.data.github);
       return (
-        <article class="pub-row">
-          <div class="pub-main">
-            <h2 class="pub-title">
-              <a href={`/research/${entry.id}`}>{entry.data.title}</a>
-            </h2>
-            {meta && <p class="pub-meta">{meta}</p>}
-            <p class="pub-summary">{entry.data.summary}</p>
-          </div>
-          {chips.length > 0 && (
-            <div class="pub-chips">
-              {chips.map((chip) => (
-                <a class="chip" href={chip.href} target="_blank" rel="noopener noreferrer">
-                  {chip.label}
-                </a>
-              ))}
+        <article class="entry-card-row">
+          <div class="entry-top">
+            <div class="entry-heading">
+              <h2>
+                <a href={`/research/${entry.id}`}>{entry.data.title}</a>
+              </h2>
+              {meta && <p class="entry-meta">{meta}</p>}
             </div>
-          )}
+            {chips.length > 0 && (
+              <div class="entry-chips">
+                {chips.map((chip) => (
+                  <a class="chip" href={chip.href} target="_blank" rel="noopener noreferrer">
+                    {chip.label}
+                  </a>
+                ))}
+              </div>
+            )}
+          </div>
+
+          <div class="entry-media">
+            {entry.data.image ? (
+              <img
+                src={entry.data.image}
+                alt=""
+                loading="lazy"
+                width="960"
+                height="180"
+                style={`object-position: ${imagePosition[entry.id] ?? 'center center'}`}
+              />
+            ) : (
+              // TODO: replace with sourced figure when available (e.g. CMU Lumen)
+              <div class="media-fallback" aria-hidden="true">
+                <svg class="lidar-motif" viewBox="0 0 160 80">
+                  <circle cx="24" cy="48" r="1.6" fill="#0f8f84" opacity="0.45" />
+                  <circle cx="42" cy="32" r="1.3" fill="#0f8f84" opacity="0.35" />
+                  <circle cx="64" cy="42" r="1.7" fill="#2a7a9b" opacity="0.4" />
+                  <circle cx="82" cy="24" r="1.2" fill="#0f8f84" opacity="0.5" />
+                  <circle cx="102" cy="38" r="1.8" fill="#2a7a9b" opacity="0.35" />
+                  <circle cx="122" cy="28" r="1.3" fill="#0f8f84" opacity="0.4" />
+                  <circle cx="140" cy="50" r="1.5" fill="#0f8f84" opacity="0.3" />
+                  <path d="M28 56 Q80 18 136 54" fill="none" stroke="#0f8f84" stroke-opacity="0.22" stroke-width="1" />
+                </svg>
+              </div>
+            )}
+          </div>
+
+          <p class="entry-summary">{entry.data.summary}</p>
         </article>
       );
     })}
@@ -66,65 +103,59 @@ function linkChips(paper?: string | null, github?: string | null) {
 </BaseLayout>
 
 <style>
-  .pub-list {
+  .entry-stack {
     display: grid;
-    gap: 0;
-    padding: 0.25rem 1rem;
-    background: rgba(255, 255, 255, 0.78);
+    gap: 1rem;
+  }
+
+  .entry-card-row {
+    display: flex;
+    flex-direction: column;
+    gap: 0.7rem;
+    padding: 1rem 1.1rem 1.05rem;
+    background: #fff;
     border: 1px solid var(--border);
     border-radius: var(--radius);
-    backdrop-filter: blur(10px);
   }
 
-  .pub-row {
-    display: grid;
-    grid-template-columns: 1fr auto;
-    gap: 1rem 1.5rem;
-    align-items: start;
-    padding: 1.15rem 0;
-    border-bottom: 1px solid var(--border);
+  .entry-top {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: flex-start;
+    justify-content: space-between;
+    gap: 0.65rem 1rem;
   }
 
-  .pub-row:last-child {
-    border-bottom: none;
+  .entry-heading {
+    min-width: 0;
+    flex: 1 1 16rem;
   }
 
-  .pub-title {
-    font-size: 1.05rem;
-    font-weight: 600;
+  .entry-heading h2 {
+    font-size: 1.08rem;
     letter-spacing: -0.02em;
-    margin: 0;
   }
 
-  .pub-title a {
+  .entry-heading h2 a {
     color: inherit;
     text-decoration: none;
   }
 
-  .pub-title a:hover {
+  .entry-heading h2 a:hover {
     color: var(--accent-strong);
   }
 
-  .pub-meta {
-    margin: 0.3rem 0 0;
+  .entry-meta {
+    margin: 0.28rem 0 0;
     color: var(--text-faint);
-    font-size: 0.9rem;
+    font-size: 0.88rem;
   }
 
-  .pub-summary {
-    margin: 0.45rem 0 0;
-    color: var(--text-muted);
-    font-size: 0.95rem;
-    line-height: 1.5;
-    max-width: 44rem;
-  }
-
-  .pub-chips {
+  .entry-chips {
     display: flex;
     flex-wrap: wrap;
-    gap: 0.4rem;
+    gap: 0.35rem;
     justify-content: flex-end;
-    padding-top: 0.1rem;
   }
 
   .chip {
@@ -150,13 +181,46 @@ function linkChips(paper?: string | null, github?: string | null) {
     background: var(--accent-soft);
   }
 
+  .entry-media {
+    height: 180px;
+    border-radius: var(--radius-sm);
+    overflow: hidden;
+    background: #eef2f6;
+  }
+
+  .entry-media img {
+    width: 100%;
+    height: 100%;
+    object-fit: cover;
+  }
+
+  .media-fallback {
+    width: 100%;
+    height: 100%;
+    display: grid;
+    place-items: center;
+    background: linear-gradient(145deg, #e8f4f2 0%, #dfe8f0 50%, #eef2f6 100%);
+  }
+
+  .lidar-motif {
+    width: min(70%, 18rem);
+    height: auto;
+    opacity: 0.9;
+  }
+
+  .entry-summary {
+    margin: 0;
+    color: var(--text-muted);
+    font-size: 0.98rem;
+    line-height: 1.55;
+  }
+
   @media (max-width: 720px) {
-    .pub-row {
-      grid-template-columns: 1fr;
-      gap: 0.65rem;
+    .entry-media {
+      height: 140px;
     }
 
-    .pub-chips {
+    .entry-chips {
       justify-content: flex-start;
     }
   }

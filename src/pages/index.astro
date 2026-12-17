@@ -40,16 +40,31 @@ function formatRange(start?: string, end?: string) {
           <a class="btn btn-ghost" href="/projects">Projects</a>
         </div>
       </div>
-      <picture>
-        <source srcset="/images/profile.webp" type="image/webp" />
-        <img
-          class="portrait"
-          src="/images/profile.jpg"
-          alt="Portrait of Ishan Sabane"
-          width="600"
-          decoding="async"
-        />
-      </picture>
+      <div class="hero-aside">
+        <picture>
+          <source srcset="/images/profile.webp" type="image/webp" />
+          <img
+            class="portrait"
+            src="/images/profile.jpg"
+            alt="Portrait of Ishan Sabane"
+            width="600"
+            decoding="async"
+          />
+        </picture>
+        <ul class="cred-list">
+          <li>
+            <img class="cred-logo circular" src="/images/logos/alphasense.webp" alt="" width="18" height="18" />
+            <span>AI Engineer @ AlphaSense</span>
+          </li>
+          <li>
+            {/* Stanford / IITM logos not in repo — text only */}
+            <span>MSEE @ Stanford</span>
+          </li>
+          <li>
+            <span>B.Tech + M.Tech @ IIT Madras</span>
+          </li>
+        </ul>
+      </div>
     </div>
   </section>
 
@@ -159,6 +174,52 @@ function formatRange(start?: string, end?: string) {
     align-items: center;
   }
 
+  .hero-aside {
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    gap: 0.85rem;
+  }
+
+  .cred-list {
+    list-style: none;
+    margin: 0;
+    padding: 0;
+    display: grid;
+    gap: 0.4rem;
+    width: min(100%, 14rem);
+  }
+
+  .cred-list li {
+    display: flex;
+    align-items: center;
+    gap: 0.45rem;
+    min-height: 1.7rem;
+    padding: 0.28rem 0.55rem;
+    border: 1px solid var(--border);
+    border-radius: 999px;
+    background: rgba(255, 255, 255, 0.88);
+    color: var(--text-muted);
+    font-family: var(--font-mono);
+    font-size: 0.68rem;
+    font-weight: 500;
+    letter-spacing: 0.02em;
+    line-height: 1.25;
+  }
+
+  .cred-logo {
+    width: 18px;
+    height: 18px;
+    object-fit: contain;
+    flex-shrink: 0;
+    border-radius: 4px;
+    background: #fff;
+  }
+
+  .cred-logo.circular {
+    border-radius: 50%;
+  }
+
   .about p + p {
     margin-top: 0.9rem;
   }
@@ -167,6 +228,16 @@ function formatRange(start?: string, end?: string) {
     .hero-grid {
       grid-template-columns: 1fr;
       justify-items: start;
+    }
+
+    .hero-aside {
+      align-items: flex-start;
+      width: 100%;
+    }
+
+    .cred-list {
+      width: 100%;
+      max-width: 18rem;
     }
   }
 </style>
