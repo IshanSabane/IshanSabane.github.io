@@ -59,7 +59,6 @@ function formatRange(start?: string, end?: string) {
             ) : (
               <span class="exp-dot" />
             )}
-            <span class="exp-line" />
           </div>
           <div class="exp-body">
             <div class="exp-head">
@@ -102,6 +101,18 @@ function formatRange(start?: string, end?: string) {
     border: 1px solid var(--border);
     border-radius: var(--radius);
     backdrop-filter: blur(10px);
+    position: relative;
+  }
+
+  .exp-timeline::before {
+    content: "";
+    position: absolute;
+    left: calc(0.85rem + 20px);
+    top: calc(0.35rem + 1.15rem + 20px);
+    bottom: calc(0.85rem + 1.15rem);
+    width: 1px;
+    background: var(--border-strong);
+    transform: translateX(-50%);
   }
 
   .exp-item {
@@ -147,20 +158,6 @@ function formatRange(start?: string, end?: string) {
     border: 2px solid #fff;
     box-shadow: 0 0 0 1px var(--border-strong);
     z-index: 1;
-  }
-
-  .exp-line {
-    position: absolute;
-    top: 40px;
-    bottom: -1.15rem;
-    left: 50%;
-    width: 1px;
-    transform: translateX(-50%);
-    background: var(--border-strong);
-  }
-
-  .exp-item:last-child .exp-line {
-    display: none;
   }
 
   .exp-head {
