@@ -59,7 +59,7 @@ function formatRange(start?: string, end?: string) {
             ) : (
               <span class="exp-dot" />
             )}
-            {i < rendered.length - 1 && <span class="exp-line" />}
+            <span class="exp-line" />
           </div>
           <div class="exp-body">
             <div class="exp-head">
@@ -95,16 +95,20 @@ function formatRange(start?: string, end?: string) {
   .exp-timeline {
     list-style: none;
     margin: 0;
-    padding: 0;
+    padding: 0.35rem 0.85rem 0.85rem;
     display: grid;
     gap: 0;
+    background: rgba(255, 255, 255, 0.78);
+    border: 1px solid var(--border);
+    border-radius: var(--radius);
+    backdrop-filter: blur(10px);
   }
 
   .exp-item {
     display: grid;
     grid-template-columns: 40px 1fr;
     gap: 1.1rem;
-    padding: 1.15rem 0;
+    padding: 1.15rem 0.25rem;
     border-bottom: 1px solid var(--border);
   }
 
@@ -146,11 +150,17 @@ function formatRange(start?: string, end?: string) {
   }
 
   .exp-line {
-    flex: 1;
+    position: absolute;
+    top: 40px;
+    bottom: -1.15rem;
+    left: 50%;
     width: 1px;
-    margin-top: 0.35rem;
+    transform: translateX(-50%);
     background: var(--border-strong);
-    min-height: 1.5rem;
+  }
+
+  .exp-item:last-child .exp-line {
+    display: none;
   }
 
   .exp-head {
