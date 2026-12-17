@@ -3,7 +3,6 @@ import { useMemo, useState } from 'react';
 /**
  * Tiny client island demonstrating the pattern for future WebGPU / WebLLM demos.
  * No model download — just a local toy "attention" visual.
- * Marked clearly as a demo placeholder.
  */
 export default function InteractiveDemo() {
   const [query, setQuery] = useState('agent harness');
@@ -37,8 +36,8 @@ export default function InteractiveDemo() {
       style={{
         padding: '1.15rem',
         borderRadius: 14,
-        border: '1px solid rgba(148,173,196,0.22)',
-        background: 'rgba(14,20,28,0.88)',
+        border: '1px solid rgba(15,23,42,0.12)',
+        background: 'rgba(255,255,255,0.95)',
       }}
     >
       <p
@@ -48,7 +47,7 @@ export default function InteractiveDemo() {
           fontSize: '0.75rem',
           letterSpacing: '0.08em',
           textTransform: 'uppercase',
-          color: '#f0b35a',
+          color: '#0f8f84',
         }}
       >
         Demo island · no model download
@@ -65,9 +64,9 @@ export default function InteractiveDemo() {
           marginBottom: '0.9rem',
           padding: '0.65rem 0.8rem',
           borderRadius: 8,
-          border: '1px solid rgba(148,173,196,0.28)',
-          background: '#0b1118',
-          color: '#e8eef5',
+          border: '1px solid rgba(15,23,42,0.16)',
+          background: '#f7f8fa',
+          color: '#15202b',
           font: 'inherit',
         }}
       />
@@ -81,18 +80,18 @@ export default function InteractiveDemo() {
               gap: '1rem',
               padding: '0.55rem 0.7rem',
               borderRadius: 8,
-              background: `rgba(62,207,191,${0.06 + score * 0.28})`,
-              border: '1px solid rgba(62,207,191,0.18)',
+              background: `rgba(15,143,132,${0.06 + score * 0.22})`,
+              border: '1px solid rgba(15,143,132,0.16)',
             }}
           >
             <span>{item}</span>
-            <span style={{ fontFamily: 'IBM Plex Mono, monospace', color: '#9aafc2' }}>
+            <span style={{ fontFamily: 'IBM Plex Mono, monospace', color: '#6b7c8c' }}>
               {(score * 100).toFixed(0)}%
             </span>
           </li>
         ))}
       </ul>
-      <p style={{ margin: '0.85rem 0 0', color: '#6d8296', fontSize: '0.92rem' }}>
+      <p style={{ margin: '0.85rem 0 0', color: '#6b7c8c', fontSize: '0.92rem' }}>
         Future pages can swap this island for WebLLM / transformers.js / Neuronpedia-style
         explorers — JS loads only on the page that mounts the island.
       </p>

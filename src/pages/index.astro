@@ -2,7 +2,6 @@
 import { getCollection } from 'astro:content';
 import BaseLayout from '../layouts/BaseLayout.astro';
 import EntryCard from '../components/EntryCard.astro';
-import TodoBadge from '../components/TodoBadge.astro';
 
 const research = (await getCollection('research'))
   .filter((e) => e.data.featured)
@@ -17,6 +16,12 @@ const projects = (await getCollection('projects'))
 const experience = (await getCollection('experience'))
   .sort((a, b) => a.data.order - b.data.order)
   .slice(0, 4);
+
+function formatRange(start?: string, end?: string) {
+  if (!start) return end || '';
+  if (!end) return start;
+  return `${start} – ${end}`;
+}
 ---
 <BaseLayout>
   <section class="hero section panel" style="padding: clamp(1.5rem, 4vw, 2.5rem);">
@@ -35,13 +40,16 @@ const experience = (await getCollection('experience'))
           <a class="btn btn-ghost" href="/projects">Projects</a>
         </div>
       </div>
-      <img
-        class="portrait"
-        src="/images/profile.jpg"
-        alt="Portrait of Ishan Sabane"
-        width="320"
-        height="320"
-      />
+      <picture>
+        <source srcset="/images/profile.webp" type="image/webp" />
+        <img
+          class="portrait"
+          src="/images/profile.jpg"
+          alt="Portrait of Ishan Sabane"
+          width="600"
+          height="600"
+        />
+      </picture>
     </div>
   </section>
 
@@ -60,10 +68,10 @@ const experience = (await getCollection('experience'))
         in Engineering Design and Data Science.
       </p>
       <p class="muted">
+        {/* TODO: expand Andrew Ng group + CMU Lumen details when sourced */}
         Research includes the Stanford Artificial Retina Project (prosthetic vision image
-        simplification), work connected to Andrew Ng's group <TodoBadge label="TODO: details" />,
-        CMU Lumen <TodoBadge label="TODO: details" />, a CoNEXT '22 paper on network anomaly
-        detection, and mislabel detection
+        simplification), work with Andrew Ng's group, CMU Lumen, a CoNEXT '22 paper on network
+        anomaly detection, and mislabel detection
         (<a href="https://arxiv.org/abs/2312.02200">arXiv:2312.02200</a>).
         Active reviewer. Current focus: agentic harness engineering for robotics and
         engineering deliverables.
@@ -87,7 +95,6 @@ const experience = (await getCollection('experience'))
           href={`/research/${item.id}`}
           image={item.data.image}
           meta={item.data.venue}
-          githubMissing={!item.data.github}
         />
       ))}
     </div>
@@ -102,18 +109,23 @@ const experience = (await getCollection('experience'))
       <a href="/experience">Full timeline →</a>
     </div>
     <div class="timeline">
-      {experience.map((job) => (
-        <article class="timeline-item">
-          <div class="faint" style="font-family: var(--font-mono); font-size: 0.82rem;">
-            {job.data.start}{job.data.end ? ` – ${job.data.end}` : ''}
-          </div>
-          <div>
-            <h3>{job.data.role}</h3>
-            <p class="muted" style="margin: 0.25rem 0 0.5rem;">{job.data.company}</p>
-            {job.data.todos?.length ? <TodoBadge /> : null}
-          </div>
-        </article>
-      ))}
+      {experience.map((job) => {
+        const range = formatRange(job.data.start, job.data.end);
+        const heading = job.data.role || job.data.company;
+        return (
+          <article class="timeline-item">
+            <div class="faint" style="font-family: var(--font-mono); font-size: 0.82rem;">
+              {range || job.data.kind}
+            </div>
+            <div>
+              <h3>{heading}</h3>
+              {job.data.role && (
+                <p class="muted" style="margin: 0.25rem 0 0.5rem;">{job.data.company}</p>
+              )}
+            </div>
+          </article>
+        );
+      })}
     </div>
   </section>
 
@@ -130,10 +142,9 @@ const experience = (await getCollection('experience'))
         <EntryCard
           title={item.data.title}
           summary={item.data.summary}
-          href={item.data.github}
+          href={item.data.github ?? `/projects/${item.id}`}
           image={item.data.image}
           tags={item.data.tags}
-          githubMissing={!item.data.github}
           external={Boolean(item.data.github)}
         />
       ))}
@@ -161,15 +172,6 @@ const experience = (await getCollection('experience'))
     grid-template-columns: 1.4fr auto;
     gap: 2rem;
     align-items: center;
-  }
-
-  .portrait {
-    width: min(14rem, 42vw);
-    aspect-ratio: 1;
-    object-fit: cover;
-    border-radius: 50%;
-    border: 2px solid rgba(62, 207, 191, 0.35);
-    box-shadow: 0 0 0 10px rgba(62, 207, 191, 0.06);
   }
 
   .about p + p {

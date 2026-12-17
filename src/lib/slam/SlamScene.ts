@@ -37,7 +37,7 @@ export class SlamScene implements SlamController {
   constructor(options: SlamOptions) {
     this.container = options.container;
     this.mode = options.mode ?? 'scroll';
-    this.dim = options.backgroundDim ?? 0.55;
+    this.dim = options.backgroundDim ?? 0.34;
     this.reducedMotion =
       options.reducedMotion ??
       (typeof matchMedia !== 'undefined' &&
@@ -53,20 +53,20 @@ export class SlamScene implements SlamController {
     });
     this.renderer.setPixelRatio(Math.min(window.devicePixelRatio || 1, 1.75));
     this.renderer.setSize(w, h, false);
-    this.renderer.setClearColor(0x070a0e, 1);
+    this.renderer.setClearColor(0xf7f8fa, 1);
     this.container.appendChild(this.renderer.domElement);
     this.renderer.domElement.style.opacity = String(this.dim);
 
     this.scene = new THREE.Scene();
-    this.scene.fog = new THREE.FogExp2(0x070a0e, 0.018);
+    this.scene.fog = new THREE.FogExp2(0xf4f6f8, 0.014);
 
     this.camera = new THREE.PerspectiveCamera(55, w / h, 0.1, 180);
     this.camera.position.set(0, 4.2, -6);
 
-    const ambient = new THREE.AmbientLight(0x6f879c, 0.55);
-    const key = new THREE.DirectionalLight(0xb7c9da, 0.85);
+    const ambient = new THREE.AmbientLight(0xffffff, 0.85);
+    const key = new THREE.DirectionalLight(0xffffff, 0.7);
     key.position.set(6, 14, 4);
-    const fill = new THREE.DirectionalLight(0x3ecfbf, 0.22);
+    const fill = new THREE.DirectionalLight(0x0f8f84, 0.18);
     fill.position.set(-8, 6, -4);
     this.scene.add(ambient, key, fill);
 

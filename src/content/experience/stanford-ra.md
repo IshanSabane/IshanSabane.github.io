@@ -1,12 +1,14 @@
 ---
 company: Stanford AI Lab / School of Medicine
 role: Research Assistant — Artificial Retina Project
-start: "TODO: start date"
-end: "TODO: end date"
+# TODO: RA start/end dates and exact affiliation wording
+start: ""
+end: ""
 kind: research
 order: 6
-todos:
-  - Confirm RA start/end dates and exact lab affiliation wording
+todos: []
 ---
 
-Research assistant on the **Stanford Artificial Retina Project** for prosthetic vision — image simplification for retinal prostheses. Also noted work connected to **Andrew Ng's group** (details TODO).
+Research assistant on the **Stanford Artificial Retina Project** for prosthetic vision — image simplification for retinal prostheses.
+
+<!-- TODO: Andrew Ng group collaboration details -->

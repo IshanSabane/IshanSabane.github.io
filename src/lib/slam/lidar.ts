@@ -43,10 +43,10 @@ export class LidarMapper {
     this.points = new THREE.Points(
       geo,
       new THREE.PointsMaterial({
-        size: 0.08,
+        size: 0.09,
         vertexColors: true,
         transparent: true,
-        opacity: 0.85,
+        opacity: 0.72,
         depthWrite: false,
         sizeAttenuation: true,
       }),
@@ -59,7 +59,7 @@ export class LidarMapper {
     trajGeo.setDrawRange(0, 0);
     this.trajectory = new THREE.Line(
       trajGeo,
-      new THREE.LineBasicMaterial({ color: 0x7df0e2, transparent: true, opacity: 0.7 }),
+      new THREE.LineBasicMaterial({ color: 0x0f8f84, transparent: true, opacity: 0.55 }),
     );
     this.trajectory.frustumCulled = false;
 
@@ -70,16 +70,16 @@ export class LidarMapper {
     this.sweepLine = new THREE.Line(
       sweepGeo,
       new THREE.LineBasicMaterial({
-        color: 0x3ecfbf,
+        color: 0x2a7a9b,
         transparent: true,
-        opacity: 0.55,
+        opacity: 0.45,
       }),
     );
 
     this.loopFlash = new THREE.Mesh(
       new THREE.RingGeometry(0.6, 1.1, 24),
       new THREE.MeshBasicMaterial({
-        color: 0x7df0e2,
+        color: 0x0f8f84,
         transparent: true,
         opacity: 0,
         side: THREE.DoubleSide,
@@ -147,10 +147,10 @@ export class LidarMapper {
     this.positions[i * 3 + 1] = point.y;
     this.positions[i * 3 + 2] = point.z;
 
-    // Color by height blended with distance.
+    // Color by height blended with distance — darker hues for light backdrop.
     const h = THREE.MathUtils.clamp(point.y / 12, 0, 1);
     const d = THREE.MathUtils.clamp(distance / this.config.range, 0, 1);
-    this.color.setHSL(0.48 - h * 0.35, 0.75, 0.45 + (1 - d) * 0.25);
+    this.color.setHSL(0.52 - h * 0.28, 0.55, 0.32 + (1 - d) * 0.18);
     this.colors[i * 3] = this.color.r;
     this.colors[i * 3 + 1] = this.color.g;
     this.colors[i * 3 + 2] = this.color.b;

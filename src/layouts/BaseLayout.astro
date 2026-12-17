@@ -14,7 +14,7 @@ interface Props {
 const {
   title = 'Ishan Sabane',
   description = 'AI engineer building agentic systems, evaluation harnesses, and physical AI. Research in vision, robotics, and neural engineering.',
-  image = '/images/profile.jpg',
+  image = '/images/profile.webp',
   slam = true,
 } = Astro.props;
 
@@ -33,7 +33,7 @@ const ogImage = new URL(image, Astro.site).href;
     <link rel="canonical" href={canonical} />
     <link rel="icon" type="image/png" href="/favicon.png" />
     <link rel="icon" type="image/svg+xml" href="/favicon.svg" />
-    <meta name="theme-color" content="#070a0e" />
+    <meta name="theme-color" content="#f7f8fa" />
     <meta property="og:type" content="website" />
     <meta property="og:title" content={fullTitle} />
     <meta property="og:description" content={description} />

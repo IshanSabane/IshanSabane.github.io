@@ -1,5 +1,5 @@
 <svg xmlns="http://www.w3.org/2000/svg" width="800" height="500" viewBox="0 0 800 500" fill="none">
-  <rect width="800" height="500" fill="#101820"/>
-  <path d="M120 360 L280 200 L420 300 L560 160 L680 280" stroke="#7df0e2" stroke-opacity="0.45" stroke-width="3" fill="none"/>
-  <text x="400" y="420" text-anchor="middle" fill="#9aafc2" font-family="Segoe UI, sans-serif" font-size="24">Frame 03 · TODO</text>
+  <rect width="800" height="500" fill="#eef2f6"/>
+  <path d="M120 360 L280 200 L420 300 L560 160 L680 280" stroke="#0f8f84" stroke-opacity="0.45" stroke-width="3" fill="none"/>
+  <text x="400" y="420" text-anchor="middle" fill="#4b5c6b" font-family="Segoe UI, sans-serif" font-size="24">Frame 03</text>
 </svg>

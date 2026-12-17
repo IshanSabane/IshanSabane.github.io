@@ -1,9 +1,7 @@
 ---
-title: Placeholder frame 02
-caption: Gallery scaffold — fill later.
+title: Frame 02
+caption: Drop images into public/images/photography/.
 image: /images/photography/placeholder-2.svg
-location: TODO
-date: TODO
 placeholder: true
 order: 2
 ---

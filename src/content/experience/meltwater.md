@@ -1,12 +1,12 @@
 ---
 company: Meltwater
-role: "TODO: exact title"
-start: "TODO: start date"
-end: "TODO: end date"
+# TODO: exact title and employment dates
+role: ""
+start: ""
+end: ""
 kind: full-time
 order: 2
-todos:
-  - Confirm Meltwater title and employment dates
+todos: []
 ---
 
 Shipped **RAG agents** and **DeepEval**-based evaluation for production retrieval systems.

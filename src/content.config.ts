@@ -36,8 +36,8 @@ const experience = defineCollection({
   loader: glob({ pattern: '**/*.{md,mdx}', base: './src/content/experience' }),
   schema: z.object({
     company: z.string(),
-    role: z.string(),
-    start: z.string(),
+    role: z.string().default(''),
+    start: z.string().default(''),
     end: z.string().optional(),
     location: z.string().optional(),
     logo: z.string().optional(),

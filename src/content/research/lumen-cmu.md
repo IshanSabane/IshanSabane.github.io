@@ -1,13 +1,13 @@
 ---
 title: CMU Lumen
-summary: Research collaboration referenced as CMU (Lumen). Details to be filled from source materials.
+summary: Research collaboration at CMU (Lumen).
 github: null
 paper: null
 order: 4
 featured: false
-todos:
-  - Document what Lumen was (project description, role, dates)
-  - Add links (paper, repo, site) once verified
+todos: []
 ---
 
-Placeholder entry for **CMU (Lumen)** work mentioned in the site brief. No verified title, dates, or links yet — marked TODO rather than invented.
+<!-- TODO: project description, role, dates, and links once verified -->
+
+Research collaboration referenced as CMU (Lumen).

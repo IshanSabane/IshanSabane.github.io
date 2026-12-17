@@ -1,11 +1,10 @@
 ---
-import TodoBadge from './TodoBadge.astro';
-
 const links = [
   { href: 'https://github.com/IshanSabane', label: 'GitHub' },
   { href: 'https://www.linkedin.com/in/ishancs/', label: 'LinkedIn' },
   { href: 'https://twitter.com/sabaneishan', label: 'Twitter / X' },
   { href: 'https://openreview.net/profile?id=~Ishan_Sabane1', label: 'OpenReview' },
+  // TODO: Google Scholar URL when available
 ];
 ---
 <footer class="site-footer">
@@ -14,10 +13,7 @@ const links = [
       <p class="eyebrow">Contact</p>
       <h2>Let's connect</h2>
       <p class="muted">Always looking for interesting projects — especially agentic systems, physical AI, and research collaborations.</p>
-      <p class="email-row">
-        Email: <TodoBadge label="TODO: email" />
-        <span class="faint">(Stanford address retired — add a current contact)</span>
-      </p>
+      {/* TODO: current email — Stanford address retired */}
     </div>
     <ul class="social">
       {links.map((link) => (
@@ -25,9 +21,6 @@ const links = [
           <a href={link.href} target="_blank" rel="noopener noreferrer">{link.label}</a>
         </li>
       ))}
-      <li>
-        <span class="todo-inline">Google Scholar <TodoBadge label="TODO: scholar URL" /></span>
-      </li>
     </ul>
   </div>
   <p class="fineprint faint">© {new Date().getFullYear()} Ishan Sabane · Built with Astro</p>
@@ -39,7 +32,7 @@ const links = [
     z-index: 1;
     margin-top: auto;
     border-top: 1px solid var(--border);
-    background: rgba(7, 10, 14, 0.82);
+    background: rgba(255, 255, 255, 0.88);
     backdrop-filter: blur(12px);
   }
 
@@ -50,14 +43,6 @@ const links = [
     display: grid;
     gap: 1.5rem;
     grid-template-columns: 1.4fr 1fr;
-  }
-
-  .email-row {
-    display: flex;
-    flex-wrap: wrap;
-    gap: 0.5rem;
-    align-items: center;
-    margin: 1rem 0 0;
   }
 
   .social {
@@ -77,13 +62,6 @@ const links = [
 
   .social a:hover {
     color: var(--accent-strong);
-  }
-
-  .todo-inline {
-    display: inline-flex;
-    gap: 0.45rem;
-    align-items: center;
-    color: var(--text-muted);
   }
 
   .fineprint {

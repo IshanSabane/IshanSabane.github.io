@@ -1,10 +1,11 @@
 import * as THREE from 'three';
 
-const BUILDING_COLORS = [0x1a2430, 0x16202b, 0x1d2a38, 0x14202c, 0x1b2734];
-const TREE_COLOR = 0x1f3a32;
-const TRUNK_COLOR = 0x2a2118;
-const POLE_COLOR = 0x3a4552;
-const PARKED_COLORS = [0x2a3340, 0x243040, 0x303848, 0x1e2a36];
+/** Light-theme palette: soft grays that stay readable on a white page. */
+const BUILDINGS = [0xd5dbe3, 0xcfd6de, 0xd9dee5, 0xc8d0d9, 0xd2d8e0];
+const TREE_COLOR = 0xa8c4b4;
+const TRUNK_COLOR = 0xb7a894;
+const POLE_COLOR = 0xb0b8c2;
+const PARKED_COLORS = [0xc4ccd6, 0xb8c2ce, 0xcbd3dc, 0xb0bac6];
 
 function seeded(n: number) {
   const x = Math.sin(n * 127.1 + 311.7) * 43758.5453;
@@ -18,14 +19,14 @@ export function createStreet(length = 220): THREE.Group {
 
   const road = new THREE.Mesh(
     new THREE.BoxGeometry(10, 0.12, length),
-    new THREE.MeshStandardMaterial({ color: 0x12171e, roughness: 0.1, metalness: 0.05 }),
+    new THREE.MeshStandardMaterial({ color: 0xc5ccd5, roughness: 0.85, metalness: 0.02 }),
   );
   road.position.set(0, -0.06, length / 2);
   root.add(road);
 
   const sidewalkMat = new THREE.MeshStandardMaterial({
-    color: 0x1a222c,
-    roughness: 0.85,
+    color: 0xdde2e8,
+    roughness: 0.9,
     metalness: 0.02,
   });
   for (const x of [-7.2, 7.2]) {
@@ -34,11 +35,9 @@ export function createStreet(length = 220): THREE.Group {
     root.add(walk);
   }
 
-  // Lane dashes
   const dashMat = new THREE.MeshStandardMaterial({
-    color: 0x4a5564,
-    emissive: 0x1a222c,
-    roughness: 0.6,
+    color: 0xaeb6c0,
+    roughness: 0.7,
   });
   for (let z = 4; z < length - 4; z += 6) {
     const dash = new THREE.Mesh(new THREE.BoxGeometry(0.18, 0.02, 2.2), dashMat);
@@ -62,24 +61,23 @@ export function createStreet(length = 220): THREE.Group {
       const building = new THREE.Mesh(
         buildingGeo,
         new THREE.MeshStandardMaterial({
-          color: BUILDING_COLORS[Math.floor(seeded(seed++) * BUILDING_COLORS.length)],
-          roughness: 0.9,
-          metalness: 0.05,
+          color: BUILDINGS[Math.floor(seeded(seed++) * BUILDINGS.length)],
+          roughness: 0.92,
+          metalness: 0.04,
         }),
       );
       building.scale.set(w, h, d);
       building.position.set(side * (10 + w * 0.35), h / 2, z + seeded(seed++) * 2);
       root.add(building);
 
-      // Window strips
       if (seeded(seed++) > 0.35) {
         const windows = new THREE.Mesh(
           new THREE.BoxGeometry(w * 0.72, h * 0.7, 0.08),
           new THREE.MeshStandardMaterial({
-            color: 0x0d1520,
-            emissive: 0x1a3048,
-            emissiveIntensity: 0.35 + seeded(seed++) * 0.4,
-            roughness: 0.4,
+            color: 0xe8eef4,
+            emissive: 0xb8c8d8,
+            emissiveIntensity: 0.15 + seeded(seed++) * 0.2,
+            roughness: 0.45,
           }),
         );
         windows.position.set(
@@ -107,7 +105,7 @@ export function createStreet(length = 220): THREE.Group {
       if (seeded(seed++) > 0.55) {
         const pole = new THREE.Mesh(
           poleGeo,
-          new THREE.MeshStandardMaterial({ color: POLE_COLOR, metalness: 0.4, roughness: 0.45 }),
+          new THREE.MeshStandardMaterial({ color: POLE_COLOR, metalness: 0.35, roughness: 0.45 }),
         );
         pole.position.set(side * 5.6, 1.6, z + 3.5);
         root.add(pole);
@@ -119,12 +117,12 @@ export function createStreet(length = 220): THREE.Group {
           new THREE.MeshStandardMaterial({
             color: PARKED_COLORS[Math.floor(seeded(seed++) * PARKED_COLORS.length)],
             roughness: 0.55,
-            metalness: 0.25,
+            metalness: 0.2,
           }),
         );
         const cabin = new THREE.Mesh(
           carCabin,
-          new THREE.MeshStandardMaterial({ color: 0x111820, roughness: 0.35, metalness: 0.2 }),
+          new THREE.MeshStandardMaterial({ color: 0x9aa7b5, roughness: 0.4, metalness: 0.15 }),
         );
         cabin.position.y = 0.42;
         cabin.position.z = -0.2;
@@ -146,22 +144,22 @@ export function createEgoCar(): THREE.Group {
 
   const body = new THREE.Mesh(
     new THREE.BoxGeometry(1.8, 0.6, 3.4),
-    new THREE.MeshStandardMaterial({ color: 0x3ecfbf, roughness: 0.4, metalness: 0.35 }),
+    new THREE.MeshStandardMaterial({ color: 0x0f8f84, roughness: 0.4, metalness: 0.3 }),
   );
   body.position.y = 0.45;
   const cabin = new THREE.Mesh(
     new THREE.BoxGeometry(1.5, 0.5, 1.7),
-    new THREE.MeshStandardMaterial({ color: 0x10202a, roughness: 0.25, metalness: 0.45 }),
+    new THREE.MeshStandardMaterial({ color: 0x6f8798, roughness: 0.3, metalness: 0.35 }),
   );
   cabin.position.set(0, 0.9, -0.15);
   const roofLidar = new THREE.Mesh(
     new THREE.CylinderGeometry(0.18, 0.22, 0.18, 10),
     new THREE.MeshStandardMaterial({
-      color: 0xd8e6f0,
-      emissive: 0x3ecfbf,
-      emissiveIntensity: 0.55,
-      metalness: 0.6,
-      roughness: 0.25,
+      color: 0xe8f4f2,
+      emissive: 0x0f8f84,
+      emissiveIntensity: 0.35,
+      metalness: 0.5,
+      roughness: 0.3,
     }),
   );
   roofLidar.position.set(0, 1.25, 0.1);

@@ -1,6 +1,6 @@
 <svg xmlns="http://www.w3.org/2000/svg" width="800" height="500" viewBox="0 0 800 500" fill="none">
-  <rect width="800" height="500" fill="#121820"/>
-  <rect x="24" y="24" width="752" height="452" rx="12" stroke="#3ecfbf" stroke-opacity="0.35" stroke-dasharray="8 8"/>
-  <text x="400" y="240" text-anchor="middle" fill="#9aafc2" font-family="Segoe UI, sans-serif" font-size="28">Photography placeholder</text>
-  <text x="400" y="280" text-anchor="middle" fill="#6d8296" font-family="Segoe UI, sans-serif" font-size="16">Drop a photo into public/images/photography/</text>
+  <rect width="800" height="500" fill="#eef2f6"/>
+  <rect x="24" y="24" width="752" height="452" rx="12" stroke="#0f8f84" stroke-opacity="0.35" stroke-dasharray="8 8"/>
+  <text x="400" y="240" text-anchor="middle" fill="#4b5c6b" font-family="Segoe UI, sans-serif" font-size="28">Photography placeholder</text>
+  <text x="400" y="280" text-anchor="middle" fill="#6b7c8c" font-family="Segoe UI, sans-serif" font-size="16">Drop a photo into public/images/photography/</text>
 </svg>

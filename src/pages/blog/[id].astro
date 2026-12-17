@@ -1,11 +1,9 @@
 ---
 import { getCollection, render } from 'astro:content';
 import BaseLayout from '../../layouts/BaseLayout.astro';
-import TodoBadge from '../../components/TodoBadge.astro';
 
 export async function getStaticPaths() {
   const entries = await getCollection('blog');
-  // Include drafts so the sample demo page is reachable from the drafts list.
   return entries.map((entry) => ({
     params: { id: entry.id },
     props: { entry },
@@ -19,7 +17,7 @@ const { Content } = await render(entry);
   <p><a href="/blog">← Blog</a></p>
   <article class="section panel" style="padding: 1.4rem; margin-top: 1rem;">
     {entry.data.draft && (
-      <p style="margin-top:0"><TodoBadge label="Draft" /> Excluded from the public index listing.</p>
+      <p class="eyebrow" style="margin-top:0">Draft — excluded from the public index</p>
     )}
     <p class="eyebrow">
       <time datetime={entry.data.pubDate.toISOString()}>

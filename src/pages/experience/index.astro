@@ -1,7 +1,6 @@
 ---
 import { getCollection, render } from 'astro:content';
 import BaseLayout from '../../layouts/BaseLayout.astro';
-import TodoBadge from '../../components/TodoBadge.astro';
 
 const entries = (await getCollection('experience')).sort((a, b) => a.data.order - b.data.order);
 const rendered = await Promise.all(
@@ -14,40 +13,47 @@ const kindLabel: Record<string, string> = {
   research: 'Research',
   teaching: 'Teaching',
 };
+
+function formatRange(start?: string, end?: string) {
+  if (!start) return end || '';
+  if (!end) return start;
+  return `${start} – ${end}`;
+}
 ---
 <BaseLayout title="Experience" description="Industry roles, internships, research assistantships, and teaching.">
   <section class="section">
     <p class="eyebrow">Experience</p>
     <h1>Industry & research roles</h1>
-    <p class="lede">Balanced emphasis on production AI systems and academic appointments. Dates marked TODO when not sourced.</p>
+    <p class="lede">Production AI systems alongside academic appointments.</p>
   </section>
 
   <section class="timeline section">
-    {rendered.map(({ entry, Content }) => (
-      <article class="timeline-item">
-        <div>
-          <div class="faint" style="font-family: var(--font-mono); font-size: 0.82rem;">
-            {entry.data.start}{entry.data.end ? ` – ${entry.data.end}` : ''}
-          </div>
-          <span class="tag" style="margin-top: 0.55rem;">{kindLabel[entry.data.kind]}</span>
-          {entry.data.logo && (
-            <img src={entry.data.logo} alt="" style="width: 3rem; height: 3rem; object-fit: contain; margin-top: 0.75rem;" />
-          )}
-        </div>
-        <div>
-          <h2 style="font-size: 1.25rem;">{entry.data.role}</h2>
-          <p class="muted" style="margin: 0.3rem 0 0.7rem;">{entry.data.company}</p>
-          {entry.data.todos?.length > 0 && (
-            <div style="margin-bottom: 0.6rem; display:flex; flex-wrap:wrap; gap:0.35rem;">
-              {entry.data.todos.map(() => <TodoBadge label="TODO" />)}
+    {rendered.map(({ entry, Content }) => {
+      const range = formatRange(entry.data.start, entry.data.end);
+      const heading = entry.data.role || entry.data.company;
+      return (
+        <article class="timeline-item">
+          <div>
+            <div class="faint" style="font-family: var(--font-mono); font-size: 0.82rem;">
+              {range || kindLabel[entry.data.kind]}
             </div>
-          )}
-          <div class="prose">
-            <Content />
+            <span class="tag" style="margin-top: 0.55rem;">{kindLabel[entry.data.kind]}</span>
+            {entry.data.logo && (
+              <img src={entry.data.logo} alt="" style="width: 3rem; height: 3rem; object-fit: contain; margin-top: 0.75rem;" />
+            )}
           </div>
-        </div>
-      </article>
-    ))}
+          <div>
+            <h2 style="font-size: 1.25rem;">{heading}</h2>
+            {entry.data.role && (
+              <p class="muted" style="margin: 0.3rem 0 0.7rem;">{entry.data.company}</p>
+            )}
+            <div class="prose">
+              <Content />
+            </div>
+          </div>
+        </article>
+      );
+    })}
   </section>
 
   <section class="section panel" style="padding: 1.2rem;">

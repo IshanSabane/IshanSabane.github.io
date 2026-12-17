@@ -1,6 +1,4 @@
 ---
-import TodoBadge from './TodoBadge.astro';
-
 interface Props {
   title: string;
   summary: string;
@@ -8,7 +6,6 @@ interface Props {
   image?: string | null;
   meta?: string;
   tags?: string[];
-  githubMissing?: boolean;
   external?: boolean;
 }
 
@@ -19,7 +16,6 @@ const {
   image,
   meta,
   tags = [],
-  githubMissing = false,
   external = false,
 } = Astro.props;
 
@@ -35,7 +31,6 @@ const Tag = href ? 'a' : 'div';
   <div class="entry-meta">
     {meta && <span>{meta}</span>}
     {tags.map((tag) => <span class="tag">{tag}</span>)}
-    {githubMissing && <TodoBadge label="TODO: GitHub" />}
   </div>
   <h3>{title}</h3>
   <p class="muted" style="margin:0">{summary}</p>

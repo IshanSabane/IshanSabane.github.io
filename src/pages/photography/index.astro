@@ -1,7 +1,6 @@
 ---
 import { getCollection } from 'astro:content';
 import BaseLayout from '../../layouts/BaseLayout.astro';
-import TodoBadge from '../../components/TodoBadge.astro';
 
 const photos = (await getCollection('photography')).sort((a, b) => a.data.order - b.data.order);
 ---
@@ -10,7 +9,7 @@ const photos = (await getCollection('photography')).sort((a, b) => a.data.order 
     <p class="eyebrow">Photography</p>
     <h1>Gallery</h1>
     <p class="lede">
-      Scaffold only. Replace the placeholder SVGs in <code>public/images/photography/</code> and update the Markdown entries.
+      Scaffold for future frames. Replace images in <code>public/images/photography/</code> and update the Markdown entries.
     </p>
   </section>
 
@@ -20,8 +19,8 @@ const photos = (await getCollection('photography')).sort((a, b) => a.data.order 
         <img src={photo.data.image} alt={photo.data.title} loading="lazy" />
         <figcaption>
           <div class="entry-meta">
-            {photo.data.placeholder && <TodoBadge label="Placeholder" />}
             {photo.data.location && <span>{photo.data.location}</span>}
+            {photo.data.date && <span>{photo.data.date}</span>}
           </div>
           <h3 style="margin-top:0.45rem">{photo.data.title}</h3>
           {photo.data.caption && <p class="muted" style="margin:0.35rem 0 0">{photo.data.caption}</p>}
