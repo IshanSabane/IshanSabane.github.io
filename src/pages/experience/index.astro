@@ -37,11 +37,7 @@ function formatRange(start?: string, end?: string) {
         <article class="timeline-item">
           <div class="timeline-meta">
             {/* TODO: Meltwater (and other unknown) employment dates */}
-            {range ? (
-              <div class="faint date">{range}</div>
-            ) : (
-              <div class="date date-empty" aria-hidden="true"></div>
-            )}
+            {range && <div class="faint date">{range}</div>}
             <span class="tag">{kindLabel[entry.data.kind]}</span>
           </div>
           <div>
@@ -91,11 +87,10 @@ function formatRange(start?: string, end?: string) {
   .date {
     font-family: var(--font-mono);
     font-size: 0.82rem;
-    min-height: 1.2em;
   }
 
-  .date-empty {
-    min-height: 1.2em;
+  .tag {
+    align-self: start;
   }
 
   .role-row {
