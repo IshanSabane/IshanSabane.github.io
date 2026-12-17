@@ -9,9 +9,8 @@ const published = (await getCollection('blog'))
 const drafts = (await getCollection('blog')).filter((post) => post.data.draft);
 ---
 <BaseLayout title="Blog" description="Notes and write-ups. Add a Markdown/MDX file under src/content/blog to publish.">
-  <section class="section">
-    <p class="eyebrow">Blog</p>
-    <h1>Writing</h1>
+  <section class="page-header section">
+    <h1>Blog</h1>
     <p class="lede">Add a post by dropping a Markdown or MDX file into <code>src/content/blog/</code>.</p>
   </section>
 

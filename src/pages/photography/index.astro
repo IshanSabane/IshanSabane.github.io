@@ -5,9 +5,8 @@ import BaseLayout from '../../layouts/BaseLayout.astro';
 const photos = (await getCollection('photography')).sort((a, b) => a.data.order - b.data.order);
 ---
 <BaseLayout title="Photography" description="Photography gallery scaffold — replace placeholders with real frames.">
-  <section class="section">
-    <p class="eyebrow">Photography</p>
-    <h1>Gallery</h1>
+  <section class="page-header section">
+    <h1>Photography</h1>
     <p class="lede">
       Scaffold for future frames. Replace images in <code>public/images/photography/</code> and update the Markdown entries.
     </p>

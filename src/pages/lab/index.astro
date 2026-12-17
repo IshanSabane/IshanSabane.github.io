@@ -9,8 +9,7 @@ const rendered = await Promise.all(
 );
 ---
 <BaseLayout title="Lab" description="Personal projects and interactive experiments scaffold.">
-  <section class="section">
-    <p class="eyebrow">Personal projects</p>
+  <section class="page-header section">
     <h1>Lab</h1>
     <p class="lede">
       Mostly empty on purpose. Future interactive pages (WebGPU / WebLLM explorers) can live here as islands.
@@ -18,7 +17,7 @@ const rendered = await Promise.all(
   </section>
 
   <section class="section panel" style="padding: 1.25rem;">
-    <h2 style="margin-bottom: 0.75rem;">Island pattern demo</h2>
+    <h2 style="margin-bottom: 0.75rem; font-size: 1.15rem;">Island pattern demo</h2>
     <InteractiveDemo client:load />
   </section>
 
