@@ -15,6 +15,8 @@ const kindLabel: Record<string, string> = {
 };
 
 function formatRange(start?: string, end?: string) {
+  // Leave blank when dates are unknown — do not invent or fall back to kind.
+  if (!start && !end) return '';
   if (!start) return end || '';
   if (!end) return start;
   return `${start} – ${end}`;
@@ -33,20 +35,34 @@ function formatRange(start?: string, end?: string) {
       const heading = entry.data.role || entry.data.company;
       return (
         <article class="timeline-item">
-          <div>
-            <div class="faint" style="font-family: var(--font-mono); font-size: 0.82rem;">
-              {range || kindLabel[entry.data.kind]}
-            </div>
-            <span class="tag" style="margin-top: 0.55rem;">{kindLabel[entry.data.kind]}</span>
-            {entry.data.logo && (
-              <img src={entry.data.logo} alt="" style="width: 3rem; height: 3rem; object-fit: contain; margin-top: 0.75rem;" />
+          <div class="timeline-meta">
+            {/* TODO: Meltwater (and other unknown) employment dates */}
+            {range ? (
+              <div class="faint date">{range}</div>
+            ) : (
+              <div class="date date-empty" aria-hidden="true"></div>
             )}
+            <span class="tag">{kindLabel[entry.data.kind]}</span>
           </div>
           <div>
-            <h2 style="font-size: 1.25rem;">{heading}</h2>
-            {entry.data.role && (
-              <p class="muted" style="margin: 0.3rem 0 0.7rem;">{entry.data.company}</p>
-            )}
+            <div class="role-row">
+              {entry.data.logo && (
+                <img
+                  class="company-logo"
+                  src={entry.data.logo}
+                  alt=""
+                  width="40"
+                  height="40"
+                  loading="lazy"
+                />
+              )}
+              <div>
+                <h2>{heading}</h2>
+                {entry.data.role && (
+                  <p class="muted company">{entry.data.company}</p>
+                )}
+              </div>
+            </div>
             <div class="prose">
               <Content />
             </div>
@@ -64,3 +80,46 @@ function formatRange(start?: string, end?: string) {
     </ul>
   </section>
 </BaseLayout>
+
+<style>
+  .timeline-meta {
+    display: flex;
+    flex-direction: column;
+    gap: 0.55rem;
+  }
+
+  .date {
+    font-family: var(--font-mono);
+    font-size: 0.82rem;
+    min-height: 1.2em;
+  }
+
+  .date-empty {
+    min-height: 1.2em;
+  }
+
+  .role-row {
+    display: flex;
+    align-items: flex-start;
+    gap: 0.85rem;
+    margin-bottom: 0.55rem;
+  }
+
+  .company-logo {
+    width: 40px;
+    height: 40px;
+    object-fit: contain;
+    flex-shrink: 0;
+    border-radius: 8px;
+    background: #fff;
+    border: 1px solid var(--border);
+  }
+
+  .role-row h2 {
+    font-size: 1.25rem;
+  }
+
+  .company {
+    margin: 0.25rem 0 0;
+  }
+</style>

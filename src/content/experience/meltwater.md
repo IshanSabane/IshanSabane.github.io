@@ -4,6 +4,7 @@ company: Meltwater
 role: ""
 start: ""
 end: ""
+logo: /images/logos/meltwater.webp
 kind: full-time
 order: 2
 todos: []
