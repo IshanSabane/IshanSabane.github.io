@@ -151,19 +151,30 @@ export class LidarMapper {
     this.sweepLine.position.y += 1.25;
     this.sweepLine.rotation.set(0, -yaw + this.sweepAngle, 0);
 
-    const rays = this.config.raysPerSweep;
-    for (let i = 0; i < rays; i += this.config.hitStride) {
-      const a = this.sweepAngle + (i / rays) * Math.PI * 2;
-      this.tmpDir.set(Math.sin(a), -0.08 + (i % 5) * 0.02, Math.cos(a)).normalize();
-      this.tmpOrigin.copy(origin);
-      this.tmpOrigin.y += 1.25;
-      this.raycaster.set(this.tmpOrigin, this.tmpDir);
-      this.raycaster.far = this.config.range;
-      const hits = this.raycaster.intersectObjects(colliders, true);
-      if (!hits.length) continue;
-      const hit = hits[0];
-      if (hit.distance < 0.4 || hit.distance > this.config.range) continue;
-      this.addPoint(hit.point, hit.distance);
+    // Velodyne-style multi-ring sweep: azimuth × elevation so returns
+    // actually span ground → rooftop for the height colormap.
+    const rings = 10;
+    const azSteps = Math.max(8, Math.floor(this.config.raysPerSweep / rings));
+    const elevMin = -0.28; // ~-16°
+    const elevMax = 0.32; // ~+18°
+    this.tmpOrigin.copy(origin);
+    this.tmpOrigin.y += 1.25;
+
+    for (let r = 0; r < rings; r += this.config.hitStride > 1 ? 2 : 1) {
+      const elev = elevMin + (r / (rings - 1)) * (elevMax - elevMin);
+      const cosE = Math.cos(elev);
+      const sinE = Math.sin(elev);
+      for (let a = 0; a < azSteps; a += this.config.hitStride) {
+        const az = this.sweepAngle + (a / azSteps) * Math.PI * 2;
+        this.tmpDir.set(Math.sin(az) * cosE, sinE, Math.cos(az) * cosE).normalize();
+        this.raycaster.set(this.tmpOrigin, this.tmpDir);
+        this.raycaster.far = this.config.range;
+        const hits = this.raycaster.intersectObjects(colliders, true);
+        if (!hits.length) continue;
+        const hit = hits[0];
+        if (hit.distance < 0.4 || hit.distance > this.config.range) continue;
+        this.addPoint(hit.point, hit.distance);
+      }
     }
 
     this.loopFlashAge = Math.min(1, this.loopFlashAge + dt * 1.4);
@@ -179,11 +190,11 @@ export class LidarMapper {
     this.positions[i * 3 + 1] = point.y;
     this.positions[i * 3 + 2] = point.z;
 
-    // ROS / Velodyne-style colormap: mostly height, with a touch of range
-    // so near/far hits also separate on the white sky.
-    const h = THREE.MathUtils.clamp(point.y / 8, 0, 1);
+    // ROS / Velodyne-style height colormap (ground → teal … rooftop → coral).
+    // Soft radial blend keeps near returns slightly warmer without washing out.
+    const h = THREE.MathUtils.clamp(point.y / 11, 0, 1);
     const d = THREE.MathUtils.clamp(distance / this.config.range, 0, 1);
-    colorByHeight(this.color, h * 0.78 + (1 - d) * 0.22);
+    colorByHeight(this.color, h * 0.82 + (1 - d) * 0.18);
     this.colors[i * 3] = this.color.r;
     this.colors[i * 3 + 1] = this.color.g;
     this.colors[i * 3 + 2] = this.color.b;
