@@ -2,10 +2,12 @@
 import { render, type CollectionEntry } from 'astro:content';
 
 interface Props {
-  entries: CollectionEntry<'experience'>[];
+  entries: CollectionEntry<'experience'>[] | CollectionEntry<'appointments'>[];
+  /** Hide kind badges when the parent section already labels Full-time / Internships / etc. */
+  showBadges?: boolean;
 }
 
-const { entries } = Astro.props;
+const { entries, showBadges = true } = Astro.props;
 
 const rendered = await Promise.all(
   entries.map(async (entry) => ({ entry, ...(await render(entry)) })),
@@ -66,7 +68,7 @@ function formatRange(start?: string, end?: string) {
               </h2>
               {range && <time class="exp-date">{range}</time>}
             </div>
-            <span class="exp-badge">{kindLabel[entry.data.kind]}</span>
+            {showBadges && <span class="exp-badge">{kindLabel[entry.data.kind]}</span>}
           </div>
           <div class="exp-desc prose">
             <Content />

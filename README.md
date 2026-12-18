@@ -20,7 +20,8 @@ Static output lands in `dist/` (GitHub Pages user site, `base: /`).
 | Research | `src/content/research/` |
 | Academic projects | `src/content/projects/` → `/academic-projects` |
 | Personal projects | `src/content/personal-projects/` → `/personal-projects` |
-| Experience | `src/content/experience/` |
+| Work experience | `src/content/experience/` → `/work-experience` |
+| TA / RA appointments | `src/content/appointments/` (on `/research`) |
 | Blog | `src/content/blog/` (`draft: true` hides from the index) |
 | Photography | `src/content/photography/` + images in `public/images/photography/` |
 | Lab / personal | `src/content/lab/` |

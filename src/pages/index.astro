@@ -14,9 +14,7 @@ const projects = (await getCollection('projects'))
   .sort((a, b) => a.data.order - b.data.order)
   .slice(0, 3);
 
-const experience = (await getCollection('experience'))
-  .sort((a, b) => a.data.order - b.data.order)
-  .slice(0, 4);
+const experience = (await getCollection('experience')).sort((a, b) => a.data.order - b.data.order);
 ---
 <BaseLayout>
   <section class="hero section panel">
@@ -62,7 +60,7 @@ const experience = (await getCollection('experience'))
       </p>
       <div class="btn-row">
         <a class="btn btn-primary" href="/research">Research</a>
-        <a class="btn btn-ghost" href="/experience">Experience</a>
+        <a class="btn btn-ghost" href="/work-experience">Work Experience</a>
         <a class="btn btn-ghost" href="/academic-projects">Academic Projects</a>
       </div>
     </div>
@@ -88,8 +86,8 @@ const experience = (await getCollection('experience'))
 
   <section class="section">
     <div class="section-head">
-      <h2>Experience</h2>
-      <a href="/experience">Full timeline →</a>
+      <h2>Work Experience</h2>
+      <a href="/work-experience">Full timeline →</a>
     </div>
     <ExperienceTimeline entries={experience} />
   </section>

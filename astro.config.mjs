@@ -13,5 +13,6 @@ export default defineConfig({
   redirects: {
     '/projects': '/academic-projects',
     '/projects/[id]': '/academic-projects/[id]',
+    '/experience': '/work-experience',
   },
 });

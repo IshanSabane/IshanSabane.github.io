@@ -5,7 +5,7 @@ image: /images/research/mislabel-detection.jpg
 github: null
 paper: https://arxiv.org/abs/2312.02200
 date: "2023-12"
-venue: arXiv 2312.02200
+venue: Stanford ML Group · arXiv 2312.02200
 order: 2
 featured: true
 todos:

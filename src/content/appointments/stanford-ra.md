@@ -4,7 +4,7 @@ role: Graduate Research Assistant
 start: "2023-09"
 end: "2024-06"
 kind: research
-order: 6
+order: 1
 todos: []
 ---
 

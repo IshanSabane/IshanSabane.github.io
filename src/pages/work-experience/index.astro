@@ -4,15 +4,23 @@ import BaseLayout from '../../layouts/BaseLayout.astro';
 import ExperienceTimeline from '../../components/ExperienceTimeline.astro';
 
 const entries = (await getCollection('experience')).sort((a, b) => a.data.order - b.data.order);
+const fullTime = entries.filter((e) => e.data.kind === 'full-time');
+const internships = entries.filter((e) => e.data.kind === 'internship');
 ---
-<BaseLayout title="Experience" description="Industry roles, internships, research assistantships, and teaching.">
+<BaseLayout title="Work Experience" description="Full-time roles and internships in industry.">
   <section class="page-header section">
-    <h1>Experience</h1>
-    <p class="lede">Production AI systems alongside academic appointments.</p>
+    <h1>Work Experience</h1>
+    <p class="lede">Production AI systems and industry internships.</p>
   </section>
 
   <section class="section">
-    <ExperienceTimeline entries={entries} />
+    <h2 class="subhead">Full-time</h2>
+    <ExperienceTimeline entries={fullTime} showBadges={false} />
+  </section>
+
+  <section class="section">
+    <h2 class="subhead">Internships</h2>
+    <ExperienceTimeline entries={internships} showBadges={false} />
   </section>
 
   <section class="section education">
@@ -25,6 +33,11 @@ const entries = (await getCollection('experience')).sort((a, b) => a.data.order 
 </BaseLayout>
 
 <style>
+  .subhead {
+    font-size: 1.15rem;
+    margin-bottom: 0.85rem;
+  }
+
   .education h2 {
     font-size: 1.15rem;
     margin-bottom: 0.65rem;

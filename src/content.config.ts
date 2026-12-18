@@ -39,19 +39,26 @@ const personalProjects = defineCollection({
   schema: projectSchema,
 });
 
+const roleSchema = z.object({
+  company: z.string(),
+  role: z.string().default(''),
+  start: z.string().default(''),
+  end: z.string().optional(),
+  location: z.string().optional(),
+  logo: z.string().optional(),
+  order: z.number().default(99),
+  kind: z.enum(['full-time', 'internship', 'research', 'teaching']).default('full-time'),
+  todos: z.array(z.string()).default([]),
+});
+
 const experience = defineCollection({
   loader: glob({ pattern: '**/*.{md,mdx}', base: './src/content/experience' }),
-  schema: z.object({
-    company: z.string(),
-    role: z.string().default(''),
-    start: z.string().default(''),
-    end: z.string().optional(),
-    location: z.string().optional(),
-    logo: z.string().optional(),
-    order: z.number().default(99),
-    kind: z.enum(['full-time', 'internship', 'research', 'teaching']).default('full-time'),
-    todos: z.array(z.string()).default([]),
-  }),
+  schema: roleSchema,
+});
+
+const appointments = defineCollection({
+  loader: glob({ pattern: '**/*.{md,mdx}', base: './src/content/appointments' }),
+  schema: roleSchema,
 });
 
 const blog = defineCollection({
@@ -95,6 +102,7 @@ export const collections = {
   projects,
   personalProjects,
   experience,
+  appointments,
   blog,
   photography,
   lab,
