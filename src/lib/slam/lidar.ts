@@ -1,5 +1,29 @@
 import * as THREE from 'three';
 
+/** Piecewise height → RGB stops (teal → cyan → emerald → amber → coral). */
+const HEIGHT_STOPS: ReadonlyArray<{ t: number; hex: number }> = [
+  { t: 0, hex: 0x0a6e7a },
+  { t: 0.22, hex: 0x14a8bc },
+  { t: 0.45, hex: 0x1f9a6c },
+  { t: 0.7, hex: 0xd49212 },
+  { t: 1, hex: 0xe85d3a },
+];
+
+const _stopA = new THREE.Color();
+const _stopB = new THREE.Color();
+
+function colorByHeight(out: THREE.Color, t: number) {
+  const x = THREE.MathUtils.clamp(t, 0, 1);
+  let i = 0;
+  while (i < HEIGHT_STOPS.length - 2 && x > HEIGHT_STOPS[i + 1].t) i++;
+  const a = HEIGHT_STOPS[i];
+  const b = HEIGHT_STOPS[i + 1];
+  const u = (x - a.t) / Math.max(1e-6, b.t - a.t);
+  _stopA.setHex(a.hex);
+  _stopB.setHex(b.hex);
+  out.copy(_stopA).lerp(_stopB, u);
+}
+
 export interface LidarConfig {
   maxPoints: number;
   raysPerSweep: number;
@@ -43,10 +67,10 @@ export class LidarMapper {
     this.points = new THREE.Points(
       geo,
       new THREE.PointsMaterial({
-        size: 0.09,
+        size: 0.13,
         vertexColors: true,
         transparent: true,
-        opacity: 0.72,
+        opacity: 0.88,
         depthWrite: false,
         sizeAttenuation: true,
       }),
@@ -70,9 +94,9 @@ export class LidarMapper {
     this.sweepLine = new THREE.Line(
       sweepGeo,
       new THREE.LineBasicMaterial({
-        color: 0x2a7a9b,
+        color: 0x1aa6b8,
         transparent: true,
-        opacity: 0.45,
+        opacity: 0.7,
       }),
     );
 
@@ -147,13 +171,16 @@ export class LidarMapper {
     this.positions[i * 3 + 1] = point.y;
     this.positions[i * 3 + 2] = point.z;
 
-    // Color by height blended with distance — darker hues for light backdrop.
-    const h = THREE.MathUtils.clamp(point.y / 12, 0, 1);
+    // ROS / Velodyne-style height colormap (crisp on white sky).
+    // Ground → teal/cyan → emerald → amber → coral at rooftops.
+    const h = THREE.MathUtils.clamp(point.y / 10, 0, 1);
     const d = THREE.MathUtils.clamp(distance / this.config.range, 0, 1);
-    this.color.setHSL(0.52 - h * 0.28, 0.55, 0.32 + (1 - d) * 0.18);
-    this.colors[i * 3] = this.color.r;
-    this.colors[i * 3 + 1] = this.color.g;
-    this.colors[i * 3 + 2] = this.color.b;
+    colorByHeight(this.color, h);
+    // Slight distance darkening for depth without washing out on white.
+    const shade = 0.88 + (1 - d) * 0.12;
+    this.colors[i * 3] = this.color.r * shade;
+    this.colors[i * 3 + 1] = this.color.g * shade;
+    this.colors[i * 3 + 2] = this.color.b * shade;
 
     this.writeIndex++;
     this.filled = Math.min(this.filled + 1, this.config.maxPoints);

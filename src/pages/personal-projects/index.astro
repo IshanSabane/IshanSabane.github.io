@@ -67,7 +67,7 @@ const entries = (await getCollection('personalProjects')).sort((a, b) => a.data.
 <style>
   .entry-stack {
     display: grid;
-    gap: 1rem;
+    gap: 1.35rem;
   }
 
   .entry-card-row {
@@ -75,9 +75,11 @@ const entries = (await getCollection('personalProjects')).sort((a, b) => a.data.
     flex-direction: column;
     gap: 0.7rem;
     padding: 1rem 1.1rem 1.05rem;
-    background: #fff;
+    background: var(--bg-card);
     border: 1px solid var(--border);
     border-radius: var(--radius);
+    backdrop-filter: blur(8px);
+    -webkit-backdrop-filter: blur(8px);
   }
 
   .entry-top {
@@ -115,7 +117,7 @@ const entries = (await getCollection('personalProjects')).sort((a, b) => a.data.
   .entry-media {
     max-height: 180px;
     overflow: hidden;
-    background: #fff;
+    background: transparent;
     display: flex;
     align-items: center;
     justify-content: center;
@@ -126,7 +128,7 @@ const entries = (await getCollection('personalProjects')).sort((a, b) => a.data.
     max-height: 180px;
     height: auto;
     object-fit: contain;
-    background: #fff;
+    background: transparent;
   }
 
   .entry-summary {

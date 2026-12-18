@@ -17,8 +17,9 @@
 :root {
   color-scheme: light;
   --bg: #f7f8fa;
-  --bg-elevated: rgba(255, 255, 255, 0.92);
-  --bg-panel: rgba(255, 255, 255, 0.94);
+  --bg-elevated: rgba(255, 255, 255, 0.85);
+  --bg-panel: rgba(255, 255, 255, 0.85);
+  --bg-card: rgba(255, 255, 255, 0.85);
   --border: rgba(15, 23, 42, 0.1);
   --border-strong: rgba(15, 23, 42, 0.18);
   --text: #15202b;
@@ -132,12 +133,13 @@ a:hover {
   background: var(--bg-panel);
   border: 1px solid var(--border);
   border-radius: var(--radius);
-  backdrop-filter: blur(14px);
+  backdrop-filter: blur(8px);
+  -webkit-backdrop-filter: blur(8px);
   box-shadow: var(--shadow);
 }
 
 .section {
-  margin-bottom: 3rem;
+  margin-bottom: 5rem;
 }
 
 .section:first-child {
@@ -277,7 +279,7 @@ h3 {
 
 .card-grid {
   display: grid;
-  gap: 1rem;
+  gap: 1.35rem;
   grid-template-columns: repeat(auto-fit, minmax(16rem, 1fr));
 }
 
@@ -286,9 +288,11 @@ h3 {
   flex-direction: column;
   gap: 0.7rem;
   padding: 1.15rem;
-  background: #fff;
+  background: var(--bg-card);
   border: 1px solid var(--border);
   border-radius: var(--radius);
+  backdrop-filter: blur(8px);
+  -webkit-backdrop-filter: blur(8px);
   text-decoration: none;
   color: inherit;
   transition: border-color 160ms ease, transform 160ms ease, background 160ms ease;
@@ -297,7 +301,7 @@ h3 {
 .entry-card:hover {
   border-color: rgba(15, 143, 132, 0.45);
   transform: translateY(-2px);
-  background: #fff;
+  background: rgba(255, 255, 255, 0.9);
 }
 
 .entry-card img {
@@ -305,7 +309,7 @@ h3 {
   max-height: 11rem;
   object-fit: contain;
   object-position: center;
-  background: #fff;
+  background: transparent;
 }
 
 .entry-meta {
@@ -365,7 +369,7 @@ pre {
 .slam-root canvas {
   width: 100% !important;
   height: 100% !important;
-  opacity: 0.38;
+  opacity: 0.48;
 }
 
 .slam-fallback {
@@ -387,7 +391,7 @@ pre {
 
 .timeline {
   display: grid;
-  gap: 1rem;
+  gap: 1.35rem;
 }
 
 .timeline-item {
@@ -398,6 +402,8 @@ pre {
   background: var(--bg-elevated);
   border: 1px solid var(--border);
   border-radius: var(--radius);
+  backdrop-filter: blur(8px);
+  -webkit-backdrop-filter: blur(8px);
 }
 
 .portrait {
@@ -413,6 +419,14 @@ pre {
 }
 
 @media (max-width: 720px) {
+  .section {
+    margin-bottom: 3rem;
+  }
+
+  .card-grid {
+    gap: 1.1rem;
+  }
+
   .timeline-item {
     grid-template-columns: 1fr;
   }
