@@ -1,12 +1,11 @@
 ---
 company: Stanford University
-role: Graduate Teaching Assistant — CS229 Machine Learning
-# TODO: CS229 teaching term(s)
-start: ""
-end: ""
+role: "Teaching Assistant — EE284A: Internet of Things"
+start: "2023-04"
+end: "2023-06"
 kind: teaching
 order: 7
 todos: []
 ---
 
-Graduate Teaching Assistant for Machine Learning (CS229).
+Teaching Assistant for EE284A: Internet of Things.
