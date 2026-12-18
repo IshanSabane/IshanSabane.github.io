@@ -191,11 +191,11 @@ export class LidarMapper {
     this.positions[i * 3 + 1] = point.y;
     this.positions[i * 3 + 2] = point.z;
 
-    // ROS / Velodyne-style map: height + radial distance so the full
-    // teal→cyan→emerald→amber→coral ramp appears on the white sky.
-    const h = THREE.MathUtils.clamp(point.y / 6.5, 0, 1);
+    // ROS / Velodyne-style radial-distance colormap (with a light height bias):
+    // far → deep teal/cyan, mid → emerald, near → amber → coral.
+    const h = THREE.MathUtils.clamp(point.y / 7, 0, 1);
     const near = 1 - THREE.MathUtils.clamp(distance / this.config.range, 0, 1);
-    const t = THREE.MathUtils.clamp(h * 0.42 + near * 0.58, 0, 1);
+    const t = THREE.MathUtils.clamp(near * 0.88 + h * 0.12, 0, 1);
     colorByHeight(this.color, t);
     this.colors[i * 3] = this.color.r;
     this.colors[i * 3 + 1] = this.color.g;
