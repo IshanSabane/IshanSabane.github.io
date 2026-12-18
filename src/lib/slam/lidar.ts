@@ -67,12 +67,14 @@ export class LidarMapper {
     this.points = new THREE.Points(
       geo,
       new THREE.PointsMaterial({
-        size: 0.13,
+        size: 0.16,
         vertexColors: true,
         transparent: true,
-        opacity: 0.88,
+        opacity: 0.95,
         depthWrite: false,
         sizeAttenuation: true,
+        // Keep the height colormap crisp on the white sky (skip scene fog washout).
+        fog: false,
       }),
     );
     this.points.frustumCulled = false;
@@ -83,7 +85,12 @@ export class LidarMapper {
     trajGeo.setDrawRange(0, 0);
     this.trajectory = new THREE.Line(
       trajGeo,
-      new THREE.LineBasicMaterial({ color: 0x0f8f84, transparent: true, opacity: 0.55 }),
+      new THREE.LineBasicMaterial({
+        color: 0x0f8f84,
+        transparent: true,
+        opacity: 0.65,
+        fog: false,
+      }),
     );
     this.trajectory.frustumCulled = false;
 
@@ -96,7 +103,8 @@ export class LidarMapper {
       new THREE.LineBasicMaterial({
         color: 0x1aa6b8,
         transparent: true,
-        opacity: 0.7,
+        opacity: 0.82,
+        fog: false,
       }),
     );
 
@@ -171,16 +179,14 @@ export class LidarMapper {
     this.positions[i * 3 + 1] = point.y;
     this.positions[i * 3 + 2] = point.z;
 
-    // ROS / Velodyne-style height colormap (crisp on white sky).
-    // Ground → teal/cyan → emerald → amber → coral at rooftops.
-    const h = THREE.MathUtils.clamp(point.y / 10, 0, 1);
+    // ROS / Velodyne-style colormap: mostly height, with a touch of range
+    // so near/far hits also separate on the white sky.
+    const h = THREE.MathUtils.clamp(point.y / 8, 0, 1);
     const d = THREE.MathUtils.clamp(distance / this.config.range, 0, 1);
-    colorByHeight(this.color, h);
-    // Slight distance darkening for depth without washing out on white.
-    const shade = 0.88 + (1 - d) * 0.12;
-    this.colors[i * 3] = this.color.r * shade;
-    this.colors[i * 3 + 1] = this.color.g * shade;
-    this.colors[i * 3 + 2] = this.color.b * shade;
+    colorByHeight(this.color, h * 0.78 + (1 - d) * 0.22);
+    this.colors[i * 3] = this.color.r;
+    this.colors[i * 3 + 1] = this.color.g;
+    this.colors[i * 3 + 2] = this.color.b;
 
     this.writeIndex++;
     this.filled = Math.min(this.filled + 1, this.config.maxPoints);

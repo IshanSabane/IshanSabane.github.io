@@ -133,8 +133,8 @@ a:hover {
   background: var(--bg-panel);
   border: 1px solid var(--border);
   border-radius: var(--radius);
-  backdrop-filter: blur(8px);
   -webkit-backdrop-filter: blur(8px);
+  backdrop-filter: blur(8px);
   box-shadow: var(--shadow);
 }
 
@@ -291,8 +291,8 @@ h3 {
   background: var(--bg-card);
   border: 1px solid var(--border);
   border-radius: var(--radius);
-  backdrop-filter: blur(8px);
   -webkit-backdrop-filter: blur(8px);
+  backdrop-filter: blur(8px);
   text-decoration: none;
   color: inherit;
   transition: border-color 160ms ease, transform 160ms ease, background 160ms ease;
@@ -369,7 +369,6 @@ pre {
 .slam-root canvas {
   width: 100% !important;
   height: 100% !important;
-  opacity: 0.48;
 }
 
 .slam-fallback {
@@ -402,8 +401,8 @@ pre {
   background: var(--bg-elevated);
   border: 1px solid var(--border);
   border-radius: var(--radius);
-  backdrop-filter: blur(8px);
   -webkit-backdrop-filter: blur(8px);
+  backdrop-filter: blur(8px);
 }
 
 .portrait {

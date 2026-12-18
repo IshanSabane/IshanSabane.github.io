@@ -37,7 +37,7 @@ export class SlamScene implements SlamController {
   constructor(options: SlamOptions) {
     this.container = options.container;
     this.mode = options.mode ?? 'scroll';
-    this.dim = options.backgroundDim ?? 0.34;
+    this.dim = options.backgroundDim ?? 0.62;
     this.reducedMotion =
       options.reducedMotion ??
       (typeof matchMedia !== 'undefined' &&
@@ -58,7 +58,8 @@ export class SlamScene implements SlamController {
     this.renderer.domElement.style.opacity = String(this.dim);
 
     this.scene = new THREE.Scene();
-    this.scene.fog = new THREE.FogExp2(0xf4f6f8, 0.014);
+    // Soft atmospheric falloff — keep light enough that lidar colors stay readable.
+    this.scene.fog = new THREE.FogExp2(0xf4f6f8, 0.008);
 
     this.camera = new THREE.PerspectiveCamera(55, w / h, 0.1, 180);
     this.camera.position.set(0, 4.2, -6);
