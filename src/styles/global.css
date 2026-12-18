@@ -31,7 +31,9 @@
   --radius: 14px;
   --radius-sm: 8px;
   --nav-h: 4rem;
-  --content-w: 68rem;
+  /* Narrow content so SLAM shows on both sides; nav stays wider */
+  --content-w: 46rem; /* ~736px */
+  --nav-w: 68rem;
   --font-sans: "Geist", ui-sans-serif, system-ui, sans-serif;
   --font-mono: "Geist Mono", ui-monospace, SFMono-Regular, Menlo, monospace;
 }
