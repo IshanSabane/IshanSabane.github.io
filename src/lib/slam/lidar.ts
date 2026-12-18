@@ -69,7 +69,7 @@ export class LidarMapper {
       geo,
       new THREE.PointsMaterial({
         // Fixed pixel size so far teal returns stay as legible as near coral.
-        size: 2.6,
+        size: 3.4,
         vertexColors: true,
         transparent: true,
         opacity: 0.96,
@@ -195,8 +195,8 @@ export class LidarMapper {
     // ROS / Velodyne-style map tuned for this street width (~6–14m façades):
     // near curb → coral/amber, mid block → emerald, far corridor → teal/cyan.
     const h = THREE.MathUtils.clamp(point.y / 8, 0, 1);
-    const dStreet = THREE.MathUtils.clamp((distance - 2.5) / 16, 0, 1);
-    const t = THREE.MathUtils.clamp((1 - dStreet) * 0.86 + h * 0.14, 0, 1);
+    const dStreet = THREE.MathUtils.clamp((distance - 2) / 15, 0, 1);
+    const t = THREE.MathUtils.clamp((1 - dStreet) * 0.9 + h * 0.1, 0, 1);
     colorByHeight(this.color, t);
     this.colors[i * 3] = this.color.r;
     this.colors[i * 3 + 1] = this.color.g;
