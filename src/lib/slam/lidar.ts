@@ -1,12 +1,13 @@
 import * as THREE from 'three';
 
-/** Piecewise height → RGB stops (teal → cyan → emerald → amber → coral). */
+/** Piecewise colormap stops (deep teal → cyan → emerald → amber → coral). */
 const HEIGHT_STOPS: ReadonlyArray<{ t: number; hex: number }> = [
-  { t: 0, hex: 0x0a6e7a },
-  { t: 0.22, hex: 0x14a8bc },
-  { t: 0.45, hex: 0x1f9a6c },
-  { t: 0.7, hex: 0xd49212 },
-  { t: 1, hex: 0xe85d3a },
+  { t: 0, hex: 0x086874 },
+  { t: 0.2, hex: 0x0f9db5 },
+  { t: 0.4, hex: 0x159a5c },
+  { t: 0.62, hex: 0xd9890a },
+  { t: 0.82, hex: 0xe85a2a },
+  { t: 1, hex: 0xde3d48 },
 ];
 
 const _stopA = new THREE.Color();
@@ -190,11 +191,12 @@ export class LidarMapper {
     this.positions[i * 3 + 1] = point.y;
     this.positions[i * 3 + 2] = point.z;
 
-    // ROS / Velodyne-style height colormap (ground → teal … rooftop → coral).
-    // Soft radial blend keeps near returns slightly warmer without washing out.
-    const h = THREE.MathUtils.clamp(point.y / 11, 0, 1);
-    const d = THREE.MathUtils.clamp(distance / this.config.range, 0, 1);
-    colorByHeight(this.color, h * 0.82 + (1 - d) * 0.18);
+    // ROS / Velodyne-style map: height + radial distance so the full
+    // teal→cyan→emerald→amber→coral ramp appears on the white sky.
+    const h = THREE.MathUtils.clamp(point.y / 6.5, 0, 1);
+    const near = 1 - THREE.MathUtils.clamp(distance / this.config.range, 0, 1);
+    const t = THREE.MathUtils.clamp(h * 0.42 + near * 0.58, 0, 1);
+    colorByHeight(this.color, t);
     this.colors[i * 3] = this.color.r;
     this.colors[i * 3 + 1] = this.color.g;
     this.colors[i * 3 + 2] = this.color.b;
