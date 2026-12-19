@@ -17,7 +17,7 @@
 :root {
   color-scheme: light;
   --bg: #f7f8fa;
-  --bg-sheet: rgba(255, 255, 255, 0.87);
+  --bg-sheet: rgba(255, 255, 255, 0.89);
   --bg-elevated: transparent;
   --bg-panel: transparent;
   --bg-card: transparent;
@@ -435,9 +435,9 @@ pre {
   position: absolute;
   inset: 0;
   background:
-    radial-gradient(ellipse at 22% 8%, rgba(255, 236, 190, 0.45), transparent 42%),
-    radial-gradient(ellipse at 78% 70%, rgba(90, 160, 90, 0.12), transparent 45%),
-    linear-gradient(180deg, #b8d9f0 0%, #d5e8f5 42%, #e8f0e4 100%);
+    radial-gradient(ellipse at 50% 42%, rgba(40, 70, 90, 0.35), transparent 55%),
+    radial-gradient(ellipse at 50% 100%, rgba(10, 20, 35, 0.9), transparent 50%),
+    linear-gradient(180deg, #05070c 0%, #0a1018 55%, #05070c 100%);
 }
 
 .empty-state {

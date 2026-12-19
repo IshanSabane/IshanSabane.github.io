@@ -1,25 +1,69 @@
 import * as THREE from 'three';
-import { createEgoCar, createStreet } from './street';
-import { LidarMapper } from './lidar';
+import { buildEgoCarPoints, buildPointCloudStreet } from './pointCloudStreet';
 import type { SlamControlMode, SlamController, SlamOptions } from './types';
 
-const STREET_LENGTH = 220;
+const STREET_LENGTH = 200;
+const REVEAL_RANGE = 22;
+const REVEAL_SOFT = 3.2;
+
+const revealVertex = /* glsl */ `
+  attribute vec3 color;
+  varying vec3 vColor;
+  varying float vWorldZ;
+  void main() {
+    vColor = color;
+    vec4 worldPos = modelMatrix * vec4(position, 1.0);
+    vWorldZ = worldPos.z;
+    vec4 mvPosition = viewMatrix * worldPos;
+    gl_Position = projectionMatrix * mvPosition;
+    float dist = length(mvPosition.xyz);
+    gl_PointSize = clamp(180.0 / max(dist, 1.0), 1.4, 3.6);
+  }
+`;
+
+const revealFragment = /* glsl */ `
+  uniform float uRevealZ;
+  uniform float uSoft;
+  uniform float uGhost;
+  varying vec3 vColor;
+  varying float vWorldZ;
+  void main() {
+    vec2 c = gl_PointCoord - vec2(0.5);
+    float d = dot(c, c);
+    if (d > 0.25) discard;
+
+    float mapped = 1.0 - smoothstep(uRevealZ - uSoft * 0.35, uRevealZ + uSoft, vWorldZ);
+    float ahead = smoothstep(uRevealZ, uRevealZ + uSoft * 2.2, vWorldZ);
+    float ghost = (1.0 - mapped) * uGhost * (1.0 - ahead * 0.85);
+
+    if (mapped < 0.02 && ghost < 0.01) discard;
+
+    float edge = 1.0 - smoothstep(0.12, 0.25, d);
+    vec3 col = mix(vec3(0.08, 0.1, 0.14), vColor, mapped);
+    float alpha = max(mapped * 0.95, ghost * 0.22) * edge;
+    gl_FragColor = vec4(col, alpha);
+  }
+`;
 
 /**
- * Reusable visual-SLAM street scene.
- * Elevated oblique view: street runs bottom-left → top-right;
- * scroll progress drives the ego car along that diagonal.
- * Future standalone pages can pass `mode: 'keyboard'`.
+ * Pure point-cloud visual-SLAM street scene.
+ * One-point center-horizon perspective; scroll advances the car and
+ * maps the streetscape out of darkness as a colored lidar cloud.
  */
 export class SlamScene implements SlamController {
   private renderer: THREE.WebGLRenderer;
   private scene: THREE.Scene;
   private camera: THREE.PerspectiveCamera;
-  private world: THREE.Group;
-  private car: THREE.Group;
-  private street: THREE.Group;
-  private lidar: LidarMapper;
-  private colliders: THREE.Object3D[] = [];
+  private streetPoints: THREE.Points;
+  private egoPoints: THREE.Points;
+  private sweepRing: THREE.Points;
+  private frontierRing: THREE.Points;
+  private sweepBeam: THREE.Line;
+  private revealUniforms: {
+    uRevealZ: { value: number };
+    uSoft: { value: number };
+    uGhost: { value: number };
+  };
   private raf = 0;
   private running = false;
   private disposed = false;
@@ -31,14 +75,11 @@ export class SlamScene implements SlamController {
   private lastFrameMs = 0;
   private container: HTMLElement;
   private dim: number;
+  private carZ = 12;
+  private sweepAngle = 0;
   private onKeyDown?: (e: KeyboardEvent) => void;
   private onKeyUp?: (e: KeyboardEvent) => void;
   private onVisibility?: () => void;
-  private staticFallback?: HTMLCanvasElement;
-  /** Yaw that aligns street +Z with screen bottom-left → top-right. */
-  private readonly worldYaw = -Math.PI / 4;
-  private readonly _camWorld = new THREE.Vector3();
-  private readonly _targetWorld = new THREE.Vector3();
 
   constructor(options: SlamOptions) {
     this.container = options.container;
@@ -51,6 +92,7 @@ export class SlamScene implements SlamController {
 
     const w = this.container.clientWidth || window.innerWidth;
     const h = this.container.clientHeight || window.innerHeight;
+    const isMobile = w < 720;
 
     this.renderer = new THREE.WebGLRenderer({
       antialias: true,
@@ -59,46 +101,61 @@ export class SlamScene implements SlamController {
     });
     this.renderer.setPixelRatio(Math.min(window.devicePixelRatio || 1, 1.75));
     this.renderer.setSize(w, h, false);
-    this.renderer.setClearColor(0xb8d9f0, 1);
+    this.renderer.setClearColor(0x05070c, 1);
     this.container.appendChild(this.renderer.domElement);
     if (this.dim < 1) {
       this.renderer.domElement.style.opacity = String(this.dim);
     }
 
     this.scene = new THREE.Scene();
-    this.scene.fog = new THREE.Fog(0xc5dff0, 60, 175);
-    this.scene.background = new THREE.Color(0xb8d9f0);
+    this.scene.background = new THREE.Color(0x05070c);
+    this.scene.fog = new THREE.FogExp2(0x05070c, 0.012);
 
-    this.camera = new THREE.PerspectiveCamera(48, w / h, 0.1, 260);
-    this.camera.position.set(-28, 22, -18);
+    this.camera = new THREE.PerspectiveCamera(58, w / h, 0.1, 320);
 
-    const hemi = new THREE.HemisphereLight(0xd8ecff, 0xc4a882, 0.72);
-    const sun = new THREE.DirectionalLight(0xfff1d6, 1.15);
-    sun.position.set(8, 18, 6);
-    const bounce = new THREE.DirectionalLight(0xa8c8e8, 0.28);
-    bounce.position.set(-10, 6, -4);
-    this.scene.add(hemi, sun, bounce);
+    const density = this.reducedMotion ? 0.55 : isMobile ? 0.75 : 1;
+    const cloud = buildPointCloudStreet(STREET_LENGTH, density);
+    const streetGeo = new THREE.BufferGeometry();
+    streetGeo.setAttribute('position', new THREE.BufferAttribute(cloud.positions, 3));
+    streetGeo.setAttribute('color', new THREE.BufferAttribute(cloud.colors, 3));
 
-    this.world = new THREE.Group();
-    this.world.rotation.y = this.worldYaw;
-    this.scene.add(this.world);
+    this.revealUniforms = {
+      uRevealZ: { value: 10 + REVEAL_RANGE },
+      uSoft: { value: REVEAL_SOFT },
+      uGhost: { value: 0.08 },
+    };
 
-    this.street = createStreet(STREET_LENGTH);
-    this.car = createEgoCar();
-    this.world.add(this.street, this.car);
-
-    this.street.traverse((obj) => {
-      if ((obj as THREE.Mesh).isMesh) this.colliders.push(obj);
+    const streetMat = new THREE.ShaderMaterial({
+      uniforms: this.revealUniforms,
+      vertexShader: revealVertex,
+      fragmentShader: revealFragment,
+      transparent: true,
+      depthWrite: false,
+      fog: false,
     });
+    this.streetPoints = new THREE.Points(streetGeo, streetMat);
+    this.scene.add(this.streetPoints);
 
-    const isMobile = w < 720;
-    this.lidar = new LidarMapper({
-      maxPoints: this.reducedMotion ? 1200 : isMobile ? 4500 : 12000,
-      raysPerSweep: this.reducedMotion ? 12 : isMobile ? 28 : 48,
-      range: 28,
-      hitStride: this.reducedMotion ? 3 : isMobile ? 2 : 1,
+    const ego = buildEgoCarPoints();
+    const egoGeo = new THREE.BufferGeometry();
+    egoGeo.setAttribute('position', new THREE.BufferAttribute(ego.positions, 3));
+    egoGeo.setAttribute('color', new THREE.BufferAttribute(ego.colors, 3));
+    const egoMat = new THREE.PointsMaterial({
+      size: 0.12,
+      sizeAttenuation: true,
+      vertexColors: true,
+      transparent: true,
+      opacity: 0.95,
+      depthWrite: false,
+      fog: false,
     });
-    this.world.add(this.lidar.points, this.lidar.trajectory, this.lidar.sweepLine, this.lidar.loopFlash);
+    this.egoPoints = new THREE.Points(egoGeo, egoMat);
+    this.scene.add(this.egoPoints);
+
+    this.sweepRing = this.createSweepRing(72, 1.05);
+    this.frontierRing = this.createSweepRing(120, REVEAL_RANGE * 0.55);
+    this.sweepBeam = this.createSweepBeam();
+    this.scene.add(this.sweepRing, this.frontierRing, this.sweepBeam);
 
     if (this.mode === 'keyboard') {
       this.onKeyDown = (e) => this.keys.add(e.key.toLowerCase());
@@ -118,7 +175,8 @@ export class SlamScene implements SlamController {
     options.onReady?.();
 
     if (this.reducedMotion) {
-      this.drawStaticFallback();
+      this.placeAtProgress(0.35);
+      this.renderer.render(this.scene, this.camera);
       return;
     }
 
@@ -140,9 +198,6 @@ export class SlamScene implements SlamController {
     this.camera.aspect = w / h;
     this.camera.updateProjectionMatrix();
     this.renderer.setSize(w, h, false);
-    if (this.reducedMotion && this.staticFallback) {
-      this.drawStaticFallback();
-    }
   }
 
   pause() {
@@ -171,10 +226,18 @@ export class SlamScene implements SlamController {
     if (this.onKeyDown) window.removeEventListener('keydown', this.onKeyDown);
     if (this.onKeyUp) window.removeEventListener('keyup', this.onKeyUp);
     if (this.onVisibility) document.removeEventListener('visibilitychange', this.onVisibility);
-    this.lidar.dispose();
+    this.streetPoints.geometry.dispose();
+    (this.streetPoints.material as THREE.Material).dispose();
+    this.egoPoints.geometry.dispose();
+    (this.egoPoints.material as THREE.Material).dispose();
+    this.sweepRing.geometry.dispose();
+    (this.sweepRing.material as THREE.Material).dispose();
+    this.frontierRing.geometry.dispose();
+    (this.frontierRing.material as THREE.Material).dispose();
+    this.sweepBeam.geometry.dispose();
+    (this.sweepBeam.material as THREE.Material).dispose();
     this.renderer.dispose();
     this.renderer.domElement.remove();
-    this.staticFallback?.remove();
   }
 
   private update(dt: number) {
@@ -189,52 +252,105 @@ export class SlamScene implements SlamController {
     }
 
     this.placeAtProgress(this.progress);
-    this.lidar.pushTrajectory(this.car.position.x, this.car.position.y, this.car.position.z);
-    this.lidar.updateSweep(this.car.position, this.car.rotation.y, this.colliders, dt);
+    this.sweepAngle = (this.sweepAngle + dt * 2.8) % (Math.PI * 2);
+    this.updateSweepVisuals();
     this.renderer.render(this.scene, this.camera);
   }
 
-  /**
-   * Scroll 0 → car in bottom-left open margin.
-   * Scroll 1 → car in top-right open margin.
-   * Elevated follow with scroll-baked lateral/height offset (no post
-   * matrix hacks). World yaw makes the street read as a BL→TR diagonal.
-   */
+  /** Centered chase cam looking straight down the road to the vanishing point. */
   private placeAtProgress(t: number) {
-    const zStart = 12;
-    const zEnd = STREET_LENGTH - 36;
-    const z = zStart + t * (zEnd - zStart);
-    this.car.position.set(0, 0, z);
-    this.car.rotation.y = Math.sin(t * Math.PI * 2) * 0.03;
+    const zStart = 8;
+    const zEnd = STREET_LENGTH - 48;
+    this.carZ = zStart + t * (zEnd - zStart);
+    this.egoPoints.position.set(0, 0, this.carZ);
+    this.egoPoints.rotation.y = Math.sin(t * Math.PI * 2) * 0.02;
 
-    // Local camera relative to car. +X is right of the car before yaw.
-    // Empirically (with worldYaw): cam on -X frames the car toward the left
-    // of the screen; cam on +X frames it toward the right.
-    // t=0 → BL, t=1 → TR.
-    const lx = THREE.MathUtils.lerp(-12, 11, t);
-    const ly = THREE.MathUtils.lerp(13.5, 9, t);
-    const lz = z - THREE.MathUtils.lerp(11, 10, t);
-    const tx = 0;
-    const ty = 1.0;
-    const tz = z + 10;
+    // Tight frontier early; opens slightly as you drive so more of the street maps in.
+    const range = THREE.MathUtils.lerp(16, 34, t);
+    this.revealUniforms.uRevealZ.value = this.carZ + range;
+    this.revealUniforms.uSoft.value = REVEAL_SOFT;
 
-    const yaw = this.worldYaw;
-    const cos = Math.cos(yaw);
-    const sin = Math.sin(yaw);
-    this._camWorld.set(lx * cos + lz * sin, ly, -lx * sin + lz * cos);
-    this._targetWorld.set(tx * cos + tz * sin, ty, -tx * sin + tz * cos);
-
-    this.camera.position.lerp(this._camWorld, 0.22);
-    this.camera.lookAt(this._targetWorld);
+    // Low, far chase → strong one-point horizon centered behind the frosted column.
+    const camZ = this.carZ - 20;
+    const camY = 2.55;
+    const lookZ = this.carZ + 90;
+    this.camera.position.set(0, camY, camZ);
+    this.camera.lookAt(0, 1.05, lookZ);
   }
 
-  private drawStaticFallback() {
-    this.placeAtProgress(0.28);
-    for (let i = 0; i < 40; i++) {
-      this.lidar.updateSweep(this.car.position, 0, this.colliders, 0.05);
+  private createSweepRing(n: number, radius: number): THREE.Points {
+    const positions = new Float32Array(n * 3);
+    const colors = new Float32Array(n * 3);
+    const cyan = new THREE.Color(0x7af0ff);
+    const white = new THREE.Color(0xffffff);
+    for (let i = 0; i < n; i++) {
+      const a = (i / n) * Math.PI * 2;
+      const r = radius + (i % 3) * 0.06;
+      positions[i * 3] = Math.cos(a) * r;
+      positions[i * 3 + 1] = 1.2 + (i % 5) * 0.08;
+      positions[i * 3 + 2] = Math.sin(a) * r;
+      const c = i % 2 === 0 ? cyan : white;
+      colors[i * 3] = c.r;
+      colors[i * 3 + 1] = c.g;
+      colors[i * 3 + 2] = c.b;
     }
-    this.lidar.pushTrajectory(this.car.position.x, this.car.position.y, this.car.position.z);
-    this.renderer.render(this.scene, this.camera);
+    const geo = new THREE.BufferGeometry();
+    geo.setAttribute('position', new THREE.BufferAttribute(positions, 3));
+    geo.setAttribute('color', new THREE.BufferAttribute(colors, 3));
+    const mat = new THREE.PointsMaterial({
+      size: radius > 5 ? 0.22 : 0.13,
+      sizeAttenuation: true,
+      vertexColors: true,
+      transparent: true,
+      opacity: 0.92,
+      depthWrite: false,
+      fog: false,
+      blending: THREE.AdditiveBlending,
+    });
+    return new THREE.Points(geo, mat);
+  }
+
+  private createSweepBeam(): THREE.Line {
+    const positions = new Float32Array(6);
+    const geo = new THREE.BufferGeometry();
+    geo.setAttribute('position', new THREE.BufferAttribute(positions, 3));
+    const mat = new THREE.LineBasicMaterial({
+      color: 0xa8f7ff,
+      transparent: true,
+      opacity: 0.55,
+      depthWrite: false,
+      fog: false,
+      blending: THREE.AdditiveBlending,
+    });
+    return new THREE.Line(geo, mat);
+  }
+
+  private updateSweepVisuals() {
+    const z = this.carZ;
+    const y = 1.25;
+    this.sweepRing.position.set(0, 0, z);
+    this.sweepRing.rotation.y = this.sweepAngle;
+
+    // Bright mapping frontier: vertical scan curtain across the corridor at reveal Z
+    const frontierZ = this.revealUniforms.uRevealZ.value;
+    this.frontierRing.position.set(0, 0, frontierZ);
+    const fPos = this.frontierRing.geometry.getAttribute('position') as THREE.BufferAttribute;
+    for (let i = 0; i < fPos.count; i++) {
+      const t = i / Math.max(1, fPos.count - 1);
+      const sweep = (this.sweepAngle / (Math.PI * 2) + t) % 1;
+      const rx = THREE.MathUtils.lerp(-12, 12, sweep);
+      const ry = 0.15 + (i % 11) * 0.85;
+      const rz = Math.sin(this.sweepAngle + i * 0.2) * 0.8;
+      fPos.setXYZ(i, rx, ry, rz);
+    }
+    fPos.needsUpdate = true;
+
+    const beam = this.sweepBeam.geometry.getAttribute('position') as THREE.BufferAttribute;
+    const sweepX = Math.cos(this.sweepAngle) * 11;
+    const by = 0.4 + Math.abs(Math.sin(this.sweepAngle)) * 7;
+    beam.setXYZ(0, 0, y, z);
+    beam.setXYZ(1, sweepX, by, frontierZ);
+    beam.needsUpdate = true;
   }
 }
 
