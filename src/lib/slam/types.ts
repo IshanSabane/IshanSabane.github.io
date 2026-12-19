@@ -1,4 +1,5 @@
 export type SlamControlMode = 'scroll' | 'keyboard' | 'auto';
+export type SlamTheme = 'dark' | 'light';
 
 export interface SlamOptions {
   /** Mount target for the renderer canvas. */
@@ -9,6 +10,8 @@ export interface SlamOptions {
   backgroundDim?: number;
   /** Force a reduced-point-count / static mode. */
   reducedMotion?: boolean;
+  /** Initial canvas theme (defaults to dark). */
+  theme?: SlamTheme;
   /** Called once after the first frame is drawn. */
   onReady?: () => void;
 }
@@ -16,6 +19,7 @@ export interface SlamOptions {
 export interface SlamController {
   setScrollProgress: (t: number) => void;
   setMode: (mode: SlamControlMode) => void;
+  setTheme: (theme: SlamTheme) => void;
   resize: () => void;
   dispose: () => void;
   pause: () => void;

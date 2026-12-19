@@ -1,9 +1,14 @@
 import { useEffect, useRef, useState } from 'react';
-import type { SlamController } from '../lib/slam/types';
+import type { SlamController, SlamTheme } from '../lib/slam/types';
+
+function readTheme(): SlamTheme {
+  if (typeof document === 'undefined') return 'dark';
+  return document.documentElement.dataset.theme === 'light' ? 'light' : 'dark';
+}
 
 /**
  * Lazily mounts the three.js SLAM scene after first paint.
- * Scroll progress drives the car; reduced-motion users get a static frame.
+ * Scroll progress drives the car; themechange updates the canvas live.
  */
 export default function SlamBackground() {
   const rootRef = useRef<HTMLDivElement>(null);
@@ -17,6 +22,7 @@ export default function SlamBackground() {
     let controller: SlamController | null = null;
     let onScroll: (() => void) | null = null;
     let onResize: (() => void) | null = null;
+    let onTheme: ((e: Event) => void) | null = null;
 
     const boot = async () => {
       try {
@@ -39,6 +45,7 @@ export default function SlamBackground() {
           container: root,
           mode: 'scroll',
           backgroundDim: 1,
+          theme: readTheme(),
         });
 
         const measure = () => {
@@ -48,9 +55,15 @@ export default function SlamBackground() {
         };
         onScroll = measure;
         onResize = () => controller?.resize();
+        onTheme = (e: Event) => {
+          const detail = (e as CustomEvent<{ theme?: SlamTheme }>).detail;
+          const theme = detail?.theme === 'light' ? 'light' : readTheme();
+          controller?.setTheme(theme);
+        };
         measure();
         window.addEventListener('scroll', onScroll, { passive: true });
         window.addEventListener('resize', onResize);
+        window.addEventListener('themechange', onTheme);
       } catch {
         if (!disposed) setFailed(true);
       }
@@ -62,6 +75,7 @@ export default function SlamBackground() {
       disposed = true;
       if (onScroll) window.removeEventListener('scroll', onScroll);
       if (onResize) window.removeEventListener('resize', onResize);
+      if (onTheme) window.removeEventListener('themechange', onTheme);
       controller?.dispose();
     };
   }, []);

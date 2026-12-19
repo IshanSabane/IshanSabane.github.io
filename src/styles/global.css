@@ -14,11 +14,14 @@
   font-display: swap;
 }
 
-:root {
-  color-scheme: light;
-  --bg: #f7f8fa;
+:root,
+html[data-theme="dark"] {
+  color-scheme: dark;
+  --bg: #0a0d12;
   --bg-sheet: rgba(255, 255, 255, 0.87);
+  --bg-nav: rgba(255, 255, 255, 0.87);
   --bg-elevated: transparent;
+  --bg-elevated-solid: #ffffff;
   --bg-panel: transparent;
   --bg-card: transparent;
   --border: rgba(15, 23, 42, 0.1);
@@ -30,6 +33,7 @@
   --accent-soft: rgba(15, 143, 132, 0.12);
   --accent-strong: #0b6f67;
   --shadow: none;
+  --sheet-edge-glow: rgba(255, 255, 255, 0.55);
   --radius: 14px;
   --radius-sm: 8px;
   --nav-h: 4rem;
@@ -40,6 +44,26 @@
   --sheet-pad-y: clamp(1.25rem, 3vw, 2rem);
   --font-sans: "Geist", ui-sans-serif, system-ui, sans-serif;
   --font-mono: "Geist Mono", ui-monospace, SFMono-Regular, Menlo, monospace;
+}
+
+html[data-theme="light"] {
+  color-scheme: light;
+  --bg: #f5f7fa;
+  --bg-sheet: rgba(255, 255, 255, 0.82);
+  --bg-nav: rgba(255, 255, 255, 0.9);
+  --bg-elevated: transparent;
+  --bg-elevated-solid: #ffffff;
+  --bg-panel: transparent;
+  --bg-card: transparent;
+  --border: rgba(15, 23, 42, 0.12);
+  --border-strong: rgba(15, 23, 42, 0.2);
+  --text: #15202b;
+  --text-muted: #4b5c6b;
+  --text-faint: #6b7c8c;
+  --accent: #0b6f67;
+  --accent-soft: rgba(11, 111, 103, 0.12);
+  --accent-strong: #085750;
+  --sheet-edge-glow: rgba(15, 23, 42, 0.08);
 }
 
 *,
@@ -150,10 +174,10 @@ a:hover {
     margin-left: var(--sheet-left);
     margin-right: auto;
     padding-right: calc(var(--sheet-pad-x) + clamp(0.75rem, 2vw, 2rem));
-    border-right-color: rgba(15, 23, 42, 0.05);
+    border-right-color: var(--border);
     box-shadow:
-      18px 0 36px -18px rgba(255, 255, 255, 0.55),
-      1px 0 0 rgba(255, 255, 255, 0.45);
+      18px 0 36px -18px var(--sheet-edge-glow),
+      1px 0 0 var(--border);
   }
 }
 
@@ -451,6 +475,13 @@ pre {
     radial-gradient(ellipse at 50% 42%, rgba(40, 70, 90, 0.35), transparent 55%),
     radial-gradient(ellipse at 50% 100%, rgba(10, 20, 35, 0.9), transparent 50%),
     linear-gradient(180deg, #05070c 0%, #0a1018 55%, #05070c 100%);
+}
+
+html[data-theme="light"] .slam-fallback {
+  background:
+    radial-gradient(ellipse at 72% 45%, rgba(180, 200, 220, 0.35), transparent 50%),
+    radial-gradient(ellipse at 50% 100%, rgba(210, 218, 228, 0.65), transparent 55%),
+    linear-gradient(180deg, #f8fafc 0%, #f5f7fa 55%, #eef2f6 100%);
 }
 
 .empty-state {

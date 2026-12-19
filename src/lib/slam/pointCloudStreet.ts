@@ -298,20 +298,24 @@ export function createEgoCarMesh(): THREE.Group {
 
   // Lower body + cabin (compact sedan proportions)
   const body = new THREE.Mesh(new THREE.BoxGeometry(1.15, 0.38, 2.35), bodyMat);
+  body.name = 'egoBody';
   body.position.y = 0.38;
   body.castShadow = false;
   car.add(body);
 
   const cabin = new THREE.Mesh(new THREE.BoxGeometry(1.02, 0.34, 1.15), glassMat);
+  cabin.name = 'egoCabin';
   cabin.position.set(0, 0.68, -0.08);
   car.add(cabin);
 
   // Soft nose / trunk bevels via slightly inset boxes
   const nose = new THREE.Mesh(new THREE.BoxGeometry(1.08, 0.22, 0.35), bodyMat);
+  nose.name = 'egoBody';
   nose.position.set(0, 0.4, 1.05);
   car.add(nose);
 
   const trunk = new THREE.Mesh(new THREE.BoxGeometry(1.08, 0.2, 0.28), bodyMat);
+  trunk.name = 'egoBody';
   trunk.position.set(0, 0.4, -1.08);
   car.add(trunk);
 
