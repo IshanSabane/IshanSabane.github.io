@@ -69,7 +69,7 @@ export class LidarMapper {
       geo,
       new THREE.PointsMaterial({
         // Fixed pixel size so far teal returns stay as legible as near coral.
-        size: 3.4,
+        size: 4.2,
         vertexColors: true,
         transparent: true,
         opacity: 0.96,
