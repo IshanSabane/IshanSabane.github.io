@@ -211,11 +211,11 @@ export class SlamScene implements SlamController {
     // Empirically (with worldYaw): cam on -X frames the car toward the left
     // of the screen; cam on +X frames it toward the right.
     // t=0 → BL, t=1 → TR.
-    const lx = THREE.MathUtils.lerp(-11, 10, t);
-    const ly = THREE.MathUtils.lerp(13, 8, t);
-    const lz = z - THREE.MathUtils.lerp(12, 9, t);
+    const lx = THREE.MathUtils.lerp(-14, 13, t);
+    const ly = THREE.MathUtils.lerp(15, 5.5, t);
+    const lz = z - THREE.MathUtils.lerp(11, 13, t);
     const tx = 0;
-    const ty = 1.0;
+    const ty = THREE.MathUtils.lerp(1.2, 0.6, t);
     const tz = z + 9;
 
     const yaw = this.worldYaw;
