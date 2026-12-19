@@ -37,6 +37,12 @@ export class SlamScene implements SlamController {
   private staticFallback?: HTMLCanvasElement;
   /** Yaw that aligns street +Z with screen bottom-left → top-right. */
   private readonly worldYaw = -Math.PI / 4;
+  private readonly _carWorld = new THREE.Vector3();
+  private readonly _ndc = new THREE.Vector3();
+  private readonly _right = new THREE.Vector3();
+  private readonly _up = new THREE.Vector3();
+  private readonly _camWorld = new THREE.Vector3();
+  private readonly _targetWorld = new THREE.Vector3();
 
   constructor(options: SlamOptions) {
     this.container = options.container;
@@ -195,9 +201,8 @@ export class SlamScene implements SlamController {
   /**
    * Scroll 0 → car framed in the bottom-left open margin.
    * Scroll 1 → car framed in the top-right open margin.
-   * Follow the car closely enough to keep cobalt body + lidar crisp, then
-   * bias the camera along its local right/up so the subject sweeps BL→TR
-   * across the frosted center column.
+   * Close elevated 3/4 follow + one NDC correction so the cobalt car
+   * lands in the requested margin regardless of yaw.
    */
   private placeAtProgress(t: number) {
     const zStart = 12;
@@ -207,37 +212,38 @@ export class SlamScene implements SlamController {
     this.car.rotation.y = Math.sin(t * Math.PI * 2) * 0.035;
 
     // Close elevated 3/4 follow (pre-yaw). World yaw makes the street read BL→TR.
-    const localCam = new THREE.Vector3(-14, 12, z - 11);
-    const localTarget = new THREE.Vector3(0.4, 1.0, z + 12);
+    const lx = -14;
+    const ly = 12;
+    const lz = z - 11;
+    const tx = 0.4;
+    const ty = 1.0;
+    const tz = z + 12;
 
     const yaw = this.worldYaw;
     const cos = Math.cos(yaw);
     const sin = Math.sin(yaw);
-    const camWorld = new THREE.Vector3(
-      localCam.x * cos + localCam.z * sin,
-      localCam.y,
-      -localCam.x * sin + localCam.z * cos,
-    );
-    const targetWorld = new THREE.Vector3(
-      localTarget.x * cos + localTarget.z * sin,
-      localTarget.y,
-      -localTarget.x * sin + localTarget.z * cos,
-    );
+    this._camWorld.set(lx * cos + lz * sin, ly, -lx * sin + lz * cos);
+    this._targetWorld.set(tx * cos + tz * sin, ty, -tx * sin + tz * cos);
 
-    this.camera.position.copy(camWorld);
-    this.camera.lookAt(targetWorld);
+    this.camera.position.copy(this._camWorld);
+    this.camera.lookAt(this._targetWorld);
     this.camera.updateMatrixWorld(true);
 
-    // Shift camera opposite the desired screen position of the car:
-    // t=0 → car BL (camera right + up); t=1 → car TR (camera left + down).
-    // Keep bias moderate so the cobalt car + lidar stay on-screen in the margins.
-    const right = new THREE.Vector3().setFromMatrixColumn(this.camera.matrixWorld, 0);
-    const up = new THREE.Vector3().setFromMatrixColumn(this.camera.matrixWorld, 1);
-    const shiftRight = THREE.MathUtils.lerp(5.2, -5.8, t);
-    const shiftUp = THREE.MathUtils.lerp(3.4, -2.8, t);
-    this.camera.position.addScaledVector(right, shiftRight);
-    this.camera.position.addScaledVector(up, shiftUp);
-    this.camera.lookAt(targetWorld);
+    // Desired NDC for the car: BL at scroll 0 → TR at scroll 1.
+    const wantX = THREE.MathUtils.lerp(-0.64, 0.64, t);
+    const wantY = THREE.MathUtils.lerp(-0.48, 0.42, t);
+
+    this.car.getWorldPosition(this._carWorld);
+    this._carWorld.y += 0.85;
+    this._ndc.copy(this._carWorld).project(this.camera);
+
+    this._right.setFromMatrixColumn(this.camera.matrixWorld, 0);
+    this._up.setFromMatrixColumn(this.camera.matrixWorld, 1);
+    const dist = this.camera.position.distanceTo(this._carWorld);
+    const k = dist * 0.62;
+    this.camera.position.addScaledVector(this._right, (this._ndc.x - wantX) * k);
+    this.camera.position.addScaledVector(this._up, (this._ndc.y - wantY) * k);
+    this.camera.lookAt(this._targetWorld);
   }
 
   private drawStaticFallback() {
