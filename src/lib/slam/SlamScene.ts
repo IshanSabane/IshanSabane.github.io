@@ -39,9 +39,6 @@ export class SlamScene implements SlamController {
   private readonly worldYaw = -Math.PI / 4;
   private readonly _camWorld = new THREE.Vector3();
   private readonly _targetWorld = new THREE.Vector3();
-  private readonly _carWorld = new THREE.Vector3();
-  private readonly _right = new THREE.Vector3();
-  private readonly _up = new THREE.Vector3();
 
   constructor(options: SlamOptions) {
     this.container = options.container;
@@ -200,8 +197,8 @@ export class SlamScene implements SlamController {
   /**
    * Scroll 0 → car in bottom-left open margin.
    * Scroll 1 → car in top-right open margin.
-   * Close elevated follow (keeps cobalt body + lidar crisp) with a
-   * scroll-biased right/up shift so the subject sweeps BL→TR.
+   * Elevated follow with scroll-baked lateral/height offset (no post
+   * matrix hacks). World yaw makes the street read as a BL→TR diagonal.
    */
   private placeAtProgress(t: number) {
     const zStart = 12;
@@ -210,12 +207,15 @@ export class SlamScene implements SlamController {
     this.car.position.set(0, 0, z);
     this.car.rotation.y = Math.sin(t * Math.PI * 2) * 0.03;
 
-    const lx = -13;
-    const ly = 11;
-    const lz = z - 10;
-    const tx = 0.5;
-    const ty = 1.1;
-    const tz = z + 10;
+    // Local camera relative to car. +X is right of the car before yaw.
+    // t=0: sit to the car's +X / higher → car appears BL after yaw.
+    // t=1: sit to the car's -X / lower → car appears TR after yaw.
+    const lx = THREE.MathUtils.lerp(10, -11, t);
+    const ly = THREE.MathUtils.lerp(13, 8, t);
+    const lz = z - THREE.MathUtils.lerp(12, 9, t);
+    const tx = 0;
+    const ty = 1.0;
+    const tz = z + 9;
 
     const yaw = this.worldYaw;
     const cos = Math.cos(yaw);
@@ -223,21 +223,8 @@ export class SlamScene implements SlamController {
     this._camWorld.set(lx * cos + lz * sin, ly, -lx * sin + lz * cos);
     this._targetWorld.set(tx * cos + tz * sin, ty, -tx * sin + tz * cos);
 
-    this.car.getWorldPosition(this._carWorld);
-    this._carWorld.y += 0.7;
-
-    this.camera.position.copy(this._camWorld);
-    this.camera.lookAt(this._carWorld);
-    this.camera.updateMatrixWorld(true);
-
-    this._right.setFromMatrixColumn(this.camera.matrixWorld, 0);
-    this._up.setFromMatrixColumn(this.camera.matrixWorld, 1);
-    // t=0: camera right+up → car BL; t=1: camera left+down → car TR.
-    const shiftRight = THREE.MathUtils.lerp(5.8, -6.2, t);
-    const shiftUp = THREE.MathUtils.lerp(4.0, -5.2, t);
-    this.camera.position.addScaledVector(this._right, shiftRight);
-    this.camera.position.addScaledVector(this._up, shiftUp);
-    this.camera.lookAt(this._carWorld);
+    this.camera.position.lerp(this._camWorld, 0.22);
+    this.camera.lookAt(this._targetWorld);
   }
 
   private drawStaticFallback() {
