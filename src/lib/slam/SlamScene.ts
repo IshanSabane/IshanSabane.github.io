@@ -85,17 +85,12 @@ const revealFragment = /* glsl */ `
       (1.0 - smoothstep(uForward * 0.6, uForward + uSoft * 2.0, ahead));
     if (mapped < 0.025 && ghost < 0.01) discard;
 
-    // Light mode: deepen semantic hues for contrast on the pale canvas.
-    vec3 pointCol = vColor;
-    if (uLightMode > 0.5) {
-      pointCol = mix(pointCol * vec3(0.42, 0.48, 0.45), pointCol * 0.62, 0.35);
-      pointCol = clamp(pow(pointCol, vec3(1.12)) * 1.05, 0.0, 1.0);
-    }
-
+    // Keep semantic lidar hues identical in light + dark; only the unmapped
+    // canvas tint and opacity change for readability on white.
     float edge = 1.0 - smoothstep(0.12, 0.25, d);
-    vec3 unmapped = mix(vec3(0.07, 0.09, 0.12), vec3(0.93, 0.95, 0.97), uLightMode);
-    vec3 col = mix(unmapped, pointCol, mapped);
-    float alpha = max(mapped * 0.97, ghost * mix(0.2, 0.28, uLightMode)) * edge;
+    vec3 unmapped = mix(vec3(0.07, 0.09, 0.12), vec3(0.95, 0.97, 0.98), uLightMode);
+    vec3 col = mix(unmapped, vColor, mapped);
+    float alpha = max(mapped * mix(0.97, 1.0, uLightMode), ghost * mix(0.2, 0.14, uLightMode)) * edge;
     gl_FragColor = vec4(col, alpha);
   }
 `;
@@ -217,6 +212,7 @@ export class SlamScene implements SlamController {
       transparent: true,
       depthWrite: false,
       fog: false,
+      blending: THREE.NormalBlending,
     });
     this.streetPoints = new THREE.Points(streetGeo, streetMat);
     this.world.add(this.streetPoints);
