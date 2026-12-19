@@ -5,16 +5,28 @@ import type { SlamControlMode, SlamController, SlamOptions } from './types';
 const STREET_LENGTH = 200;
 const REVEAL_RANGE = 22;
 const REVEAL_SOFT = 3.2;
+/** Gentle yaw so the corridor reads bottom-left → center-right. */
+const STREET_YAW = THREE.MathUtils.degToRad(18);
+/** Street-local chase rig: left of centerline, aiming right of the far road so
+ *  the vanishing point lands ~78–85% across / mid-height on a 1440×900 desktop.
+ *  Reveal range is long enough that mapped road/façade points reach that VP
+ *  in the open right margin (not only behind the frosted column). */
+const CAM_LOCAL_X = -16;
+const CAM_HEIGHT = 2.85;
+const CAM_BACK = 12;
+const LOOK_LOCAL_X = 75;
+const LOOK_HEIGHT = 1.15;
+const LOOK_AHEAD = 110;
 
 const revealVertex = /* glsl */ `
   attribute vec3 color;
   varying vec3 vColor;
-  varying float vWorldZ;
+  varying float vStreetZ;
   void main() {
     vColor = color;
-    vec4 worldPos = modelMatrix * vec4(position, 1.0);
-    vWorldZ = worldPos.z;
-    vec4 mvPosition = viewMatrix * worldPos;
+    // Reveal is driven by street-local Z so world yaw does not break the frontier.
+    vStreetZ = position.z;
+    vec4 mvPosition = modelViewMatrix * vec4(position, 1.0);
     gl_Position = projectionMatrix * mvPosition;
     float dist = length(mvPosition.xyz);
     gl_PointSize = clamp(180.0 / max(dist, 1.0), 1.4, 3.6);
@@ -26,14 +38,14 @@ const revealFragment = /* glsl */ `
   uniform float uSoft;
   uniform float uGhost;
   varying vec3 vColor;
-  varying float vWorldZ;
+  varying float vStreetZ;
   void main() {
     vec2 c = gl_PointCoord - vec2(0.5);
     float d = dot(c, c);
     if (d > 0.25) discard;
 
-    float mapped = 1.0 - smoothstep(uRevealZ - uSoft * 0.35, uRevealZ + uSoft, vWorldZ);
-    float ahead = smoothstep(uRevealZ, uRevealZ + uSoft * 2.2, vWorldZ);
+    float mapped = 1.0 - smoothstep(uRevealZ - uSoft * 0.35, uRevealZ + uSoft, vStreetZ);
+    float ahead = smoothstep(uRevealZ, uRevealZ + uSoft * 2.2, vStreetZ);
     float ghost = (1.0 - mapped) * uGhost * (1.0 - ahead * 0.85);
 
     if (mapped < 0.02 && ghost < 0.01) discard;
@@ -47,13 +59,15 @@ const revealFragment = /* glsl */ `
 
 /**
  * Pure point-cloud visual-SLAM street scene.
- * One-point center-horizon perspective; scroll advances the car and
- * maps the streetscape out of darkness as a colored lidar cloud.
+ * Street is gently yawed so the road enters bottom-left and converges to a
+ * vanishing point in the open center-right margin; scroll maps color from darkness.
+ * Drive progress stays along street-local +Z for future keyboard controls.
  */
 export class SlamScene implements SlamController {
   private renderer: THREE.WebGLRenderer;
   private scene: THREE.Scene;
   private camera: THREE.PerspectiveCamera;
+  private world: THREE.Group;
   private streetPoints: THREE.Points;
   private egoPoints: THREE.Points;
   private sweepRing: THREE.Points;
@@ -77,6 +91,10 @@ export class SlamScene implements SlamController {
   private dim: number;
   private carZ = 12;
   private sweepAngle = 0;
+  private readonly _camLocal = new THREE.Vector3();
+  private readonly _lookLocal = new THREE.Vector3();
+  private readonly _camWorld = new THREE.Vector3();
+  private readonly _lookWorld = new THREE.Vector3();
   private onKeyDown?: (e: KeyboardEvent) => void;
   private onKeyUp?: (e: KeyboardEvent) => void;
   private onVisibility?: () => void;
@@ -111,7 +129,11 @@ export class SlamScene implements SlamController {
     this.scene.background = new THREE.Color(0x05070c);
     this.scene.fog = new THREE.FogExp2(0x05070c, 0.012);
 
-    this.camera = new THREE.PerspectiveCamera(58, w / h, 0.1, 320);
+    this.camera = new THREE.PerspectiveCamera(56, w / h, 0.1, 320);
+
+    this.world = new THREE.Group();
+    this.world.rotation.y = STREET_YAW;
+    this.scene.add(this.world);
 
     const density = this.reducedMotion ? 0.55 : isMobile ? 0.75 : 1;
     const cloud = buildPointCloudStreet(STREET_LENGTH, density);
@@ -122,7 +144,7 @@ export class SlamScene implements SlamController {
     this.revealUniforms = {
       uRevealZ: { value: 10 + REVEAL_RANGE },
       uSoft: { value: REVEAL_SOFT },
-      uGhost: { value: 0.08 },
+      uGhost: { value: 0.14 },
     };
 
     const streetMat = new THREE.ShaderMaterial({
@@ -134,28 +156,28 @@ export class SlamScene implements SlamController {
       fog: false,
     });
     this.streetPoints = new THREE.Points(streetGeo, streetMat);
-    this.scene.add(this.streetPoints);
+    this.world.add(this.streetPoints);
 
     const ego = buildEgoCarPoints();
     const egoGeo = new THREE.BufferGeometry();
     egoGeo.setAttribute('position', new THREE.BufferAttribute(ego.positions, 3));
     egoGeo.setAttribute('color', new THREE.BufferAttribute(ego.colors, 3));
     const egoMat = new THREE.PointsMaterial({
-      size: 0.12,
+      size: 0.16,
       sizeAttenuation: true,
       vertexColors: true,
       transparent: true,
-      opacity: 0.95,
+      opacity: 1,
       depthWrite: false,
       fog: false,
     });
     this.egoPoints = new THREE.Points(egoGeo, egoMat);
-    this.scene.add(this.egoPoints);
+    this.world.add(this.egoPoints);
 
     this.sweepRing = this.createSweepRing(72, 1.05);
     this.frontierRing = this.createSweepRing(120, REVEAL_RANGE * 0.55);
     this.sweepBeam = this.createSweepBeam();
-    this.scene.add(this.sweepRing, this.frontierRing, this.sweepBeam);
+    this.world.add(this.sweepRing, this.frontierRing, this.sweepBeam);
 
     if (this.mode === 'keyboard') {
       this.onKeyDown = (e) => this.keys.add(e.key.toLowerCase());
@@ -257,7 +279,11 @@ export class SlamScene implements SlamController {
     this.renderer.render(this.scene, this.camera);
   }
 
-  /** Centered chase cam looking straight down the road to the vanishing point. */
+  /**
+   * Chase along street-local +Z. Camera sits right of the corridor and aims
+   * left of the far road so: near road reads bottom-left, and the road's
+   * vanishing point sits in the open center-right margin (~80% x, mid y).
+   */
   private placeAtProgress(t: number) {
     const zStart = 8;
     const zEnd = STREET_LENGTH - 48;
@@ -265,17 +291,27 @@ export class SlamScene implements SlamController {
     this.egoPoints.position.set(0, 0, this.carZ);
     this.egoPoints.rotation.y = Math.sin(t * Math.PI * 2) * 0.02;
 
-    // Tight frontier early; opens slightly as you drive so more of the street maps in.
-    const range = THREE.MathUtils.lerp(16, 34, t);
+    // Long enough that mapped points reach the right-margin VP; still dark beyond.
+    const range = THREE.MathUtils.lerp(55, 85, t);
     this.revealUniforms.uRevealZ.value = this.carZ + range;
     this.revealUniforms.uSoft.value = REVEAL_SOFT;
 
-    // Low, far chase → strong one-point horizon centered behind the frosted column.
-    const camZ = this.carZ - 20;
-    const camY = 2.55;
-    const lookZ = this.carZ + 90;
-    this.camera.position.set(0, camY, camZ);
-    this.camera.lookAt(0, 1.05, lookZ);
+    // Left-rear chase looking across/right: near road + ego in the bottom-left
+    // margin; far road VP in the open center-right margin.
+    this._camLocal.set(CAM_LOCAL_X, CAM_HEIGHT, this.carZ - CAM_BACK);
+    this._lookLocal.set(LOOK_LOCAL_X, LOOK_HEIGHT, this.carZ + LOOK_AHEAD);
+
+    this.localToWorldXZ(this._camLocal, this._camWorld);
+    this.localToWorldXZ(this._lookLocal, this._lookWorld);
+    this.camera.position.copy(this._camWorld);
+    this.camera.lookAt(this._lookWorld);
+  }
+
+  /** Apply STREET_YAW to a street-local point (y unchanged). */
+  private localToWorldXZ(local: THREE.Vector3, out: THREE.Vector3) {
+    const cos = Math.cos(STREET_YAW);
+    const sin = Math.sin(STREET_YAW);
+    out.set(local.x * cos + local.z * sin, local.y, -local.x * sin + local.z * cos);
   }
 
   private createSweepRing(n: number, radius: number): THREE.Points {
