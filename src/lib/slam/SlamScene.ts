@@ -225,25 +225,28 @@ export class SlamScene implements SlamController {
     this._camWorld.set(lx * cos + lz * sin, ly, -lx * sin + lz * cos);
     this._targetWorld.set(tx * cos + tz * sin, ty, -tx * sin + tz * cos);
 
-    this.camera.position.copy(this._camWorld);
-    this.camera.lookAt(this._targetWorld);
-    this.camera.updateMatrixWorld(true);
-
-    // Desired NDC for the car: BL at scroll 0 → TR at scroll 1.
-    const wantX = THREE.MathUtils.lerp(-0.64, 0.64, t);
-    const wantY = THREE.MathUtils.lerp(-0.48, 0.42, t);
-
     this.car.getWorldPosition(this._carWorld);
     this._carWorld.y += 0.85;
-    this._ndc.copy(this._carWorld).project(this.camera);
 
-    this._right.setFromMatrixColumn(this.camera.matrixWorld, 0);
-    this._up.setFromMatrixColumn(this.camera.matrixWorld, 1);
-    const dist = this.camera.position.distanceTo(this._carWorld);
-    const k = dist * 0.62;
-    this.camera.position.addScaledVector(this._right, (this._ndc.x - wantX) * k);
-    this.camera.position.addScaledVector(this._up, (this._ndc.y - wantY) * k);
-    this.camera.lookAt(this._targetWorld);
+    this.camera.position.copy(this._camWorld);
+    // Look at the car itself so NDC framing is stable (not a far look-ahead).
+    this.camera.lookAt(this._carWorld);
+
+    // Desired NDC for the car: BL at scroll 0 → TR at scroll 1.
+    const wantX = THREE.MathUtils.lerp(-0.58, 0.58, t);
+    const wantY = THREE.MathUtils.lerp(-0.4, 0.36, t);
+
+    for (let i = 0; i < 2; i++) {
+      this.camera.updateMatrixWorld(true);
+      this._ndc.copy(this._carWorld).project(this.camera);
+      this._right.setFromMatrixColumn(this.camera.matrixWorld, 0);
+      this._up.setFromMatrixColumn(this.camera.matrixWorld, 1);
+      const dist = Math.max(8, this.camera.position.distanceTo(this._carWorld));
+      const k = dist * 0.55;
+      this.camera.position.addScaledVector(this._right, (this._ndc.x - wantX) * k);
+      this.camera.position.addScaledVector(this._up, (this._ndc.y - wantY) * k);
+      this.camera.lookAt(this._carWorld);
+    }
   }
 
   private drawStaticFallback() {
