@@ -195,19 +195,21 @@ export class SlamScene implements SlamController {
   /**
    * Scroll 0 → car near start (screen bottom-left open margin).
    * Scroll 1 → car near end (screen top-right open margin).
-   * Camera holds an elevated oblique framing so the road reads BL→TR.
+   * Camera stays mostly fixed in an elevated oblique frame so the car
+   * travels across the viewport along the BL→TR diagonal (not locked mid-frame).
    */
   private placeAtProgress(t: number) {
-    const zStart = 10;
-    const zEnd = STREET_LENGTH - 28;
+    const zStart = 18;
+    const zEnd = STREET_LENGTH - 36;
     const z = zStart + t * (zEnd - zStart);
     this.car.position.set(0, 0, z);
     this.car.rotation.y = Math.sin(t * Math.PI * 2) * 0.035;
 
-    // Local (pre-yaw) camera: high and to the -X side, looking along +Z.
-    // After worldYaw = -45°, this presents the corridor as BL→TR.
-    const localCam = new THREE.Vector3(-20, 20, z - 8);
-    const localTarget = new THREE.Vector3(1.5, 0.6, z + 22);
+    // Mostly-fixed elevated oblique camera (pre-yaw local space).
+    // Only a light track so the far car stays readable at TR without
+    // pinning the ego vehicle to one screen position.
+    const localCam = new THREE.Vector3(-36, 32, 8 + t * 48);
+    const localTarget = new THREE.Vector3(-1, 0.4, 95 + t * 70);
 
     const yaw = this.worldYaw;
     const cos = Math.cos(yaw);
@@ -223,7 +225,7 @@ export class SlamScene implements SlamController {
       -localTarget.x * sin + localTarget.z * cos,
     );
 
-    this.camera.position.lerp(camWorld, 0.16);
+    this.camera.position.lerp(camWorld, 0.22);
     this.camera.lookAt(targetWorld);
   }
 
