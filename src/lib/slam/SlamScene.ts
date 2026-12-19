@@ -5,18 +5,16 @@ import type { SlamControlMode, SlamController, SlamOptions } from './types';
 const STREET_LENGTH = 200;
 const REVEAL_RANGE = 22;
 const REVEAL_SOFT = 3.2;
-/** Gentle yaw so the corridor reads bottom-left → center-right. */
-const STREET_YAW = THREE.MathUtils.degToRad(18);
-/** Street-local chase rig: left of centerline, aiming right of the far road so
- *  the vanishing point lands ~78–85% across / mid-height on a 1440×900 desktop.
- *  Reveal range is long enough that mapped road/façade points reach that VP
- *  in the open right margin (not only behind the frosted column). */
-const CAM_LOCAL_X = -16;
-const CAM_HEIGHT = 2.85;
-const CAM_BACK = 12;
-const LOOK_LOCAL_X = 75;
+/** Gentle yaw so the corridor slips out from behind the left frosted sheet. */
+const STREET_YAW = THREE.MathUtils.degToRad(17);
+/** Chase from the left, looking across/right so the road emerges from under the
+ *  frosted right edge (~55–60% x) and vanishes in the open right third (~78–85%). */
+const CAM_LOCAL_X = -14;
+const CAM_HEIGHT = 2.8;
+const CAM_BACK = 13;
+const LOOK_LOCAL_X = 62;
 const LOOK_HEIGHT = 1.15;
-const LOOK_AHEAD = 110;
+const LOOK_AHEAD = 105;
 
 const revealVertex = /* glsl */ `
   attribute vec3 color;
@@ -129,7 +127,7 @@ export class SlamScene implements SlamController {
     this.scene.background = new THREE.Color(0x05070c);
     this.scene.fog = new THREE.FogExp2(0x05070c, 0.012);
 
-    this.camera = new THREE.PerspectiveCamera(56, w / h, 0.1, 320);
+    this.camera = new THREE.PerspectiveCamera(58, w / h, 0.1, 320);
 
     this.world = new THREE.Group();
     this.world.rotation.y = STREET_YAW;
@@ -280,9 +278,9 @@ export class SlamScene implements SlamController {
   }
 
   /**
-   * Chase along street-local +Z. Camera sits right of the corridor and aims
-   * left of the far road so: near road reads bottom-left, and the road's
-   * vanishing point sits in the open center-right margin (~80% x, mid y).
+   * Chase along street-local +Z for scroll/keyboard reuse.
+   * Framed for the desktop left-sheet layout: corridor overlaps the frosted
+   * right edge and opens into the clear right-third SLAM viewport.
    */
   private placeAtProgress(t: number) {
     const zStart = 8;
@@ -291,13 +289,11 @@ export class SlamScene implements SlamController {
     this.egoPoints.position.set(0, 0, this.carZ);
     this.egoPoints.rotation.y = Math.sin(t * Math.PI * 2) * 0.02;
 
-    // Long enough that mapped points reach the right-margin VP; still dark beyond.
+    // Mapped points reach into the open right third; still dark beyond the frontier.
     const range = THREE.MathUtils.lerp(55, 85, t);
     this.revealUniforms.uRevealZ.value = this.carZ + range;
     this.revealUniforms.uSoft.value = REVEAL_SOFT;
 
-    // Left-rear chase looking across/right: near road + ego in the bottom-left
-    // margin; far road VP in the open center-right margin.
     this._camLocal.set(CAM_LOCAL_X, CAM_HEIGHT, this.carZ - CAM_BACK);
     this._lookLocal.set(LOOK_LOCAL_X, LOOK_HEIGHT, this.carZ + LOOK_AHEAD);
 
