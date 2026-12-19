@@ -208,9 +208,10 @@ export class SlamScene implements SlamController {
     this.car.rotation.y = Math.sin(t * Math.PI * 2) * 0.03;
 
     // Local camera relative to car. +X is right of the car before yaw.
-    // t=0: sit to the car's +X / higher → car appears BL after yaw.
-    // t=1: sit to the car's -X / lower → car appears TR after yaw.
-    const lx = THREE.MathUtils.lerp(10, -11, t);
+    // Empirically (with worldYaw): cam on -X frames the car toward the left
+    // of the screen; cam on +X frames it toward the right.
+    // t=0 → BL, t=1 → TR.
+    const lx = THREE.MathUtils.lerp(-11, 10, t);
     const ly = THREE.MathUtils.lerp(13, 8, t);
     const lz = z - THREE.MathUtils.lerp(12, 9, t);
     const tx = 0;
