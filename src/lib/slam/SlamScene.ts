@@ -37,10 +37,6 @@ export class SlamScene implements SlamController {
   private staticFallback?: HTMLCanvasElement;
   /** Yaw that aligns street +Z with screen bottom-left → top-right. */
   private readonly worldYaw = -Math.PI / 4;
-  private readonly _carWorld = new THREE.Vector3();
-  private readonly _ndc = new THREE.Vector3();
-  private readonly _right = new THREE.Vector3();
-  private readonly _up = new THREE.Vector3();
   private readonly _camWorld = new THREE.Vector3();
   private readonly _targetWorld = new THREE.Vector3();
 
@@ -199,25 +195,27 @@ export class SlamScene implements SlamController {
   }
 
   /**
-   * Scroll 0 → car framed in the bottom-left open margin.
-   * Scroll 1 → car framed in the top-right open margin.
-   * Close elevated 3/4 follow + one NDC correction so the cobalt car
-   * lands in the requested margin regardless of yaw.
+   * Scroll 0 → car near (screen bottom-left open margin).
+   * Scroll 1 → car far (screen top-right open margin).
+   * Fixed elevated oblique camera: depth along the yawed street IS the
+   * BL→TR diagonal, so the ego car travels across the open margins as it
+   * drives without a 1:1 chase cam pinning it mid-frame.
    */
   private placeAtProgress(t: number) {
-    const zStart = 12;
-    const zEnd = STREET_LENGTH - 30;
+    // Keep the car ahead of the fixed camera and within readable size.
+    const zStart = 28;
+    const zEnd = 118;
     const z = zStart + t * (zEnd - zStart);
     this.car.position.set(0, 0, z);
-    this.car.rotation.y = Math.sin(t * Math.PI * 2) * 0.035;
+    this.car.rotation.y = Math.sin(t * Math.PI * 2) * 0.03;
 
-    // Close elevated 3/4 follow (pre-yaw). World yaw makes the street read BL→TR.
-    const lx = -14;
-    const ly = 12;
-    const lz = z - 11;
-    const tx = 0.4;
-    const ty = 1.0;
-    const tz = z + 12;
+    // Fixed elevated 3/4 vantage (pre-yaw local space).
+    const lx = -18;
+    const ly = 14;
+    const lz = 8;
+    const tx = 1;
+    const ty = 0.6;
+    const tz = 95;
 
     const yaw = this.worldYaw;
     const cos = Math.cos(yaw);
@@ -225,28 +223,8 @@ export class SlamScene implements SlamController {
     this._camWorld.set(lx * cos + lz * sin, ly, -lx * sin + lz * cos);
     this._targetWorld.set(tx * cos + tz * sin, ty, -tx * sin + tz * cos);
 
-    this.car.getWorldPosition(this._carWorld);
-    this._carWorld.y += 0.85;
-
-    this.camera.position.copy(this._camWorld);
-    // Look at the car itself so NDC framing is stable (not a far look-ahead).
-    this.camera.lookAt(this._carWorld);
-
-    // Desired NDC for the car: BL at scroll 0 → TR at scroll 1.
-    const wantX = THREE.MathUtils.lerp(-0.58, 0.58, t);
-    const wantY = THREE.MathUtils.lerp(-0.4, 0.36, t);
-
-    for (let i = 0; i < 2; i++) {
-      this.camera.updateMatrixWorld(true);
-      this._ndc.copy(this._carWorld).project(this.camera);
-      this._right.setFromMatrixColumn(this.camera.matrixWorld, 0);
-      this._up.setFromMatrixColumn(this.camera.matrixWorld, 1);
-      const dist = Math.max(8, this.camera.position.distanceTo(this._carWorld));
-      const k = dist * 0.55;
-      this.camera.position.addScaledVector(this._right, (this._ndc.x - wantX) * k);
-      this.camera.position.addScaledVector(this._up, (this._ndc.y - wantY) * k);
-      this.camera.lookAt(this._carWorld);
-    }
+    this.camera.position.lerp(this._camWorld, 0.2);
+    this.camera.lookAt(this._targetWorld);
   }
 
   private drawStaticFallback() {
