@@ -37,7 +37,8 @@ export class SlamScene implements SlamController {
   constructor(options: SlamOptions) {
     this.container = options.container;
     this.mode = options.mode ?? 'scroll';
-    this.dim = options.backgroundDim ?? 0.62;
+    // Full-color daylight scene — avoid a white veil that washes colors to gray.
+    this.dim = options.backgroundDim ?? 1;
     this.reducedMotion =
       options.reducedMotion ??
       (typeof matchMedia !== 'undefined' &&
@@ -47,29 +48,34 @@ export class SlamScene implements SlamController {
     const h = this.container.clientHeight || window.innerHeight;
 
     this.renderer = new THREE.WebGLRenderer({
-      antialias: false,
-      alpha: true,
+      antialias: true,
+      alpha: false,
       powerPreference: 'high-performance',
     });
     this.renderer.setPixelRatio(Math.min(window.devicePixelRatio || 1, 1.75));
     this.renderer.setSize(w, h, false);
-    this.renderer.setClearColor(0xf7f8fa, 1);
+    // Clean light sky-blue clear color (matches horizon fog).
+    this.renderer.setClearColor(0xb8d9f0, 1);
     this.container.appendChild(this.renderer.domElement);
-    this.renderer.domElement.style.opacity = String(this.dim);
+    if (this.dim < 1) {
+      this.renderer.domElement.style.opacity = String(this.dim);
+    }
 
     this.scene = new THREE.Scene();
-    // Soft atmospheric falloff — keep light enough that lidar colors stay readable.
-    this.scene.fog = new THREE.FogExp2(0xf4f6f8, 0.008);
+    // Soft distant atmospheric fog matching the sunlit horizon — not a white wash.
+    this.scene.fog = new THREE.Fog(0xc5dff0, 55, 160);
+    this.scene.background = new THREE.Color(0xb8d9f0);
 
     this.camera = new THREE.PerspectiveCamera(55, w / h, 0.1, 180);
     this.camera.position.set(0, 4.2, -6);
 
-    const ambient = new THREE.AmbientLight(0xffffff, 0.85);
-    const key = new THREE.DirectionalLight(0xffffff, 0.7);
-    key.position.set(6, 14, 4);
-    const fill = new THREE.DirectionalLight(0x0f8f84, 0.18);
-    fill.position.set(-8, 6, -4);
-    this.scene.add(ambient, key, fill);
+    // Warm sunlight + sky/ground hemisphere for daylight low-poly look.
+    const hemi = new THREE.HemisphereLight(0xd8ecff, 0xc4a882, 0.72);
+    const sun = new THREE.DirectionalLight(0xfff1d6, 1.15);
+    sun.position.set(8, 18, 6);
+    const bounce = new THREE.DirectionalLight(0xa8c8e8, 0.28);
+    bounce.position.set(-10, 6, -4);
+    this.scene.add(hemi, sun, bounce);
 
     this.street = createStreet(STREET_LENGTH);
     this.car = createEgoCar();

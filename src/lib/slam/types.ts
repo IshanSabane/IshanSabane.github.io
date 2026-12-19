@@ -5,7 +5,7 @@ export interface SlamOptions {
   container: HTMLElement;
   /** How the car progresses through the street. */
   mode?: SlamControlMode;
-  /** Dim the scene for readability when used as a page background. */
+  /** Canvas opacity (1 = full-color daylight; lower dims for overlay readability). */
   backgroundDim?: number;
   /** Force a reduced-point-count / static mode. */
   reducedMotion?: boolean;

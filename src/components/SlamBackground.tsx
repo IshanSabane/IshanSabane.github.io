@@ -38,7 +38,7 @@ export default function SlamBackground() {
         controller = await createSlamScene({
           container: root,
           mode: 'scroll',
-          backgroundDim: 0.64,
+          backgroundDim: 1,
         });
 
         const measure = () => {
