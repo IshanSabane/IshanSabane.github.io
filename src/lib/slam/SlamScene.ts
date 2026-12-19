@@ -7,13 +7,15 @@ const STREET_LENGTH = 220;
 
 /**
  * Reusable visual-SLAM street scene.
- * Designed so a future standalone page/iframe can pass `mode: 'keyboard'`
- * without rewriting the renderer.
+ * Elevated oblique view: street runs bottom-left → top-right;
+ * scroll progress drives the ego car along that diagonal.
+ * Future standalone pages can pass `mode: 'keyboard'`.
  */
 export class SlamScene implements SlamController {
   private renderer: THREE.WebGLRenderer;
   private scene: THREE.Scene;
   private camera: THREE.PerspectiveCamera;
+  private world: THREE.Group;
   private car: THREE.Group;
   private street: THREE.Group;
   private lidar: LidarMapper;
@@ -33,11 +35,12 @@ export class SlamScene implements SlamController {
   private onKeyUp?: (e: KeyboardEvent) => void;
   private onVisibility?: () => void;
   private staticFallback?: HTMLCanvasElement;
+  /** Yaw that aligns street +Z with screen bottom-left → top-right. */
+  private readonly worldYaw = -Math.PI / 4;
 
   constructor(options: SlamOptions) {
     this.container = options.container;
     this.mode = options.mode ?? 'scroll';
-    // Full-color daylight scene — avoid a white veil that washes colors to gray.
     this.dim = options.backgroundDim ?? 1;
     this.reducedMotion =
       options.reducedMotion ??
@@ -54,7 +57,6 @@ export class SlamScene implements SlamController {
     });
     this.renderer.setPixelRatio(Math.min(window.devicePixelRatio || 1, 1.75));
     this.renderer.setSize(w, h, false);
-    // Clean light sky-blue clear color (matches horizon fog).
     this.renderer.setClearColor(0xb8d9f0, 1);
     this.container.appendChild(this.renderer.domElement);
     if (this.dim < 1) {
@@ -62,14 +64,12 @@ export class SlamScene implements SlamController {
     }
 
     this.scene = new THREE.Scene();
-    // Soft distant atmospheric fog matching the sunlit horizon — not a white wash.
-    this.scene.fog = new THREE.Fog(0xc5dff0, 55, 160);
+    this.scene.fog = new THREE.Fog(0xc5dff0, 60, 175);
     this.scene.background = new THREE.Color(0xb8d9f0);
 
-    this.camera = new THREE.PerspectiveCamera(55, w / h, 0.1, 180);
-    this.camera.position.set(0, 4.2, -6);
+    this.camera = new THREE.PerspectiveCamera(48, w / h, 0.1, 260);
+    this.camera.position.set(-28, 22, -18);
 
-    // Warm sunlight + sky/ground hemisphere for daylight low-poly look.
     const hemi = new THREE.HemisphereLight(0xd8ecff, 0xc4a882, 0.72);
     const sun = new THREE.DirectionalLight(0xfff1d6, 1.15);
     sun.position.set(8, 18, 6);
@@ -77,9 +77,13 @@ export class SlamScene implements SlamController {
     bounce.position.set(-10, 6, -4);
     this.scene.add(hemi, sun, bounce);
 
+    this.world = new THREE.Group();
+    this.world.rotation.y = this.worldYaw;
+    this.scene.add(this.world);
+
     this.street = createStreet(STREET_LENGTH);
     this.car = createEgoCar();
-    this.scene.add(this.street, this.car);
+    this.world.add(this.street, this.car);
 
     this.street.traverse((obj) => {
       if ((obj as THREE.Mesh).isMesh) this.colliders.push(obj);
@@ -92,7 +96,7 @@ export class SlamScene implements SlamController {
       range: 28,
       hitStride: this.reducedMotion ? 3 : isMobile ? 2 : 1,
     });
-    this.scene.add(this.lidar.points, this.lidar.trajectory, this.lidar.sweepLine, this.lidar.loopFlash);
+    this.world.add(this.lidar.points, this.lidar.trajectory, this.lidar.sweepLine, this.lidar.loopFlash);
 
     if (this.mode === 'keyboard') {
       this.onKeyDown = (e) => this.keys.add(e.key.toLowerCase());
@@ -188,19 +192,42 @@ export class SlamScene implements SlamController {
     this.renderer.render(this.scene, this.camera);
   }
 
+  /**
+   * Scroll 0 → car near start (screen bottom-left open margin).
+   * Scroll 1 → car near end (screen top-right open margin).
+   * Camera holds an elevated oblique framing so the road reads BL→TR.
+   */
   private placeAtProgress(t: number) {
-    const z = 4 + t * (STREET_LENGTH - 18);
+    const zStart = 10;
+    const zEnd = STREET_LENGTH - 28;
+    const z = zStart + t * (zEnd - zStart);
     this.car.position.set(0, 0, z);
-    this.car.rotation.y = Math.sin(t * Math.PI * 2) * 0.04;
+    this.car.rotation.y = Math.sin(t * Math.PI * 2) * 0.035;
 
-    const camOffset = new THREE.Vector3(0.2, 5.2, -9.5);
-    const target = new THREE.Vector3(0, 1.1, z + 8);
-    this.camera.position.lerp(this.car.position.clone().add(camOffset), 0.18);
-    this.camera.lookAt(target);
+    // Local (pre-yaw) camera: high and to the -X side, looking along +Z.
+    // After worldYaw = -45°, this presents the corridor as BL→TR.
+    const localCam = new THREE.Vector3(-20, 20, z - 8);
+    const localTarget = new THREE.Vector3(1.5, 0.6, z + 22);
+
+    const yaw = this.worldYaw;
+    const cos = Math.cos(yaw);
+    const sin = Math.sin(yaw);
+    const camWorld = new THREE.Vector3(
+      localCam.x * cos + localCam.z * sin,
+      localCam.y,
+      -localCam.x * sin + localCam.z * cos,
+    );
+    const targetWorld = new THREE.Vector3(
+      localTarget.x * cos + localTarget.z * sin,
+      localTarget.y,
+      -localTarget.x * sin + localTarget.z * cos,
+    );
+
+    this.camera.position.lerp(camWorld, 0.16);
+    this.camera.lookAt(targetWorld);
   }
 
   private drawStaticFallback() {
-    // Keep a single rendered frame as the static background.
     this.placeAtProgress(0.28);
     for (let i = 0; i < 40; i++) {
       this.lidar.updateSweep(this.car.position, 0, this.colliders, 0.05);

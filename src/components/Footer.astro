@@ -32,14 +32,14 @@ const links = [
     z-index: 1;
     margin-top: auto;
     border-top: 1px solid var(--border);
-    background: rgba(255, 255, 255, 0.88);
-    backdrop-filter: blur(12px);
+    background: transparent;
+    padding: 0;
   }
 
   .footer-inner {
-    width: min(100% - 2rem, var(--content-w));
-    margin: 0 auto;
-    padding: 2.5rem 0 1.25rem;
+    width: 100%;
+    margin: 0;
+    padding: 2.25rem 0 1.1rem;
     display: grid;
     gap: 1.5rem;
     grid-template-columns: 1.4fr 1fr;
@@ -65,9 +65,9 @@ const links = [
   }
 
   .fineprint {
-    width: min(100% - 2rem, var(--content-w));
-    margin: 0 auto;
-    padding: 0 0 1.5rem;
+    width: 100%;
+    margin: 0;
+    padding: 0 0 1.35rem;
     font-size: 0.85rem;
   }
 

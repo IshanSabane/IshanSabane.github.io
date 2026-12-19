@@ -16,22 +16,22 @@ const rendered = await Promise.all(
     </p>
   </section>
 
-  <section class="section panel" style="padding: 1.25rem;">
-    <h2 style="margin-bottom: 0.75rem; font-size: 1.15rem;">Island pattern demo</h2>
+  <section class="section">
+    <h2 class="subhead">Island pattern demo</h2>
     <InteractiveDemo client:load />
   </section>
 
-  <section class="section" style="display:grid; gap:1rem;">
+  <section class="section entry-stack">
     {rendered.length === 0 ? (
       <div class="empty-state">Nothing here yet.</div>
     ) : (
       rendered.map(({ entry, Content }) => (
-        <article class="panel" style="padding: 1.2rem;">
+        <article class="entry-card-row">
           <div class="entry-meta">
             <span class="tag">{entry.data.status}</span>
           </div>
-          <h2 style="margin: 0.55rem 0;">{entry.data.title}</h2>
-          <p class="muted">{entry.data.summary}</p>
+          <h2 style="margin: 0; font-size: 1.15rem;">{entry.data.title}</h2>
+          <p class="muted" style="margin:0">{entry.data.summary}</p>
           <div class="prose">
             <Content />
           </div>

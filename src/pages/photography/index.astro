@@ -12,7 +12,7 @@ const photos = (await getCollection('photography')).sort((a, b) => a.data.order 
     </p>
   </section>
 
-  <section class="card-grid section">
+  <section class="entry-stack section">
     {photos.map((photo) => (
       <figure class="entry-card" style="margin:0">
         <img src={photo.data.image} alt={photo.data.title} loading="lazy" />

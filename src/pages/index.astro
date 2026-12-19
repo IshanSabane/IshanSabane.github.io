@@ -17,7 +17,7 @@ const projects = (await getCollection('projects'))
 const experience = (await getCollection('experience')).sort((a, b) => a.data.order - b.data.order);
 ---
 <BaseLayout>
-  <section class="hero section panel">
+  <section class="hero section">
     <div class="hero-stack">
       <picture>
         <source srcset="/images/profile.webp" type="image/webp" />
@@ -71,7 +71,7 @@ const experience = (await getCollection('experience')).sort((a, b) => a.data.ord
       <h2>Research</h2>
       <a href="/research">All research →</a>
     </div>
-    <div class="card-grid">
+    <div class="entry-stack">
       {research.map((item) => (
         <EntryCard
           title={item.data.title}
@@ -97,7 +97,7 @@ const experience = (await getCollection('experience')).sort((a, b) => a.data.ord
       <h2>Academic Projects</h2>
       <a href="/academic-projects">All academic projects →</a>
     </div>
-    <div class="card-grid">
+    <div class="entry-stack">
       {projects.map((item) => (
         <EntryCard
           title={item.data.title}
@@ -115,7 +115,7 @@ const experience = (await getCollection('experience')).sort((a, b) => a.data.ord
     <div class="section-head">
       <h2>Open tabs</h2>
     </div>
-    <div class="card-grid">
+    <div class="entry-stack">
       <a class="entry-card" href="/blog"><h3>Blog</h3><p class="muted" style="margin:0">Writing scaffold with a draft sample post.</p></a>
       <a class="entry-card" href="/photography"><h3>Photography</h3><p class="muted" style="margin:0">Gallery placeholders ready to replace.</p></a>
       <a class="entry-card" href="/lab"><h3>Personal projects / Lab</h3><p class="muted" style="margin:0">Mostly empty — build experiments here later.</p></a>
@@ -124,10 +124,6 @@ const experience = (await getCollection('experience')).sort((a, b) => a.data.ord
 </BaseLayout>
 
 <style>
-  .hero {
-    padding: clamp(1.4rem, 3.5vw, 2.1rem) clamp(1rem, 3vw, 1.75rem);
-  }
-
   .hero-stack {
     display: flex;
     flex-direction: column;
@@ -139,7 +135,7 @@ const experience = (await getCollection('experience')).sort((a, b) => a.data.ord
   }
 
   .hero-stack .portrait {
-    width: min(12rem, 48vw); /* ~192px */
+    width: min(12rem, 48vw);
     max-width: 12rem;
   }
 
@@ -161,7 +157,7 @@ const experience = (await getCollection('experience')).sort((a, b) => a.data.ord
     padding: 0.28rem 0.65rem;
     border: 1px solid var(--border);
     border-radius: 999px;
-    background: var(--bg-card);
+    background: rgba(255, 255, 255, 0.55);
     color: var(--text-muted);
     font-family: var(--font-mono);
     font-size: 0.68rem;
