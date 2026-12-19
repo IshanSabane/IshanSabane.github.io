@@ -1,5 +1,5 @@
 import * as THREE from 'three';
-import { buildEgoCarPoints, buildPointCloudStreet } from './pointCloudStreet';
+import { createEgoCarMesh, buildPointCloudStreet } from './pointCloudStreet';
 import type { SlamControlMode, SlamController, SlamOptions } from './types';
 
 const STREET_LENGTH = 200;
@@ -98,8 +98,7 @@ export class SlamScene implements SlamController {
   private camera: THREE.PerspectiveCamera;
   private world: THREE.Group;
   private streetPoints: THREE.Points;
-  private egoPoints: THREE.Points;
-  private lidarAccent: THREE.Points;
+  private egoCar: THREE.Group;
   private revealUniforms: {
     uCarPos: { value: THREE.Vector3 };
     uRange: { value: number };
@@ -122,7 +121,6 @@ export class SlamScene implements SlamController {
   private container: HTMLElement;
   private dim: number;
   private carZ = 12;
-  private sweepAngle = 0;
   private readonly _camLocal = new THREE.Vector3();
   private readonly _lookLocal = new THREE.Vector3();
   private readonly _camWorld = new THREE.Vector3();
@@ -159,9 +157,17 @@ export class SlamScene implements SlamController {
 
     this.scene = new THREE.Scene();
     this.scene.background = new THREE.Color(0x05070c);
-    this.scene.fog = new THREE.FogExp2(0x05070c, 0.014);
+    this.scene.fog = new THREE.FogExp2(0x05070c, 0.012);
 
-    this.camera = new THREE.PerspectiveCamera(52, w / h, 0.1, 280);
+    // Soft fill so the solid ego car reads against the dark point-cloud night.
+    const hemi = new THREE.HemisphereLight(0xc8d8ec, 0x1a1510, 0.7);
+    const key = new THREE.DirectionalLight(0xfff2e0, 1.15);
+    key.position.set(4, 14, 8);
+    const rim = new THREE.DirectionalLight(0x98b8d8, 0.45);
+    rim.position.set(-6, 6, -4);
+    this.scene.add(hemi, key, rim);
+
+    this.camera = new THREE.PerspectiveCamera(48, w / h, 0.1, 320);
 
     this.world = new THREE.Group();
     this.world.rotation.y = STREET_YAW;
@@ -195,25 +201,8 @@ export class SlamScene implements SlamController {
     this.streetPoints = new THREE.Points(streetGeo, streetMat);
     this.world.add(this.streetPoints);
 
-    const ego = buildEgoCarPoints();
-    const egoGeo = new THREE.BufferGeometry();
-    egoGeo.setAttribute('position', new THREE.BufferAttribute(ego.positions, 3));
-    egoGeo.setAttribute('color', new THREE.BufferAttribute(ego.colors, 3));
-    const egoMat = new THREE.PointsMaterial({
-      size: 0.18,
-      sizeAttenuation: true,
-      vertexColors: true,
-      transparent: true,
-      opacity: 1,
-      depthWrite: false,
-      fog: false,
-    });
-    this.egoPoints = new THREE.Points(egoGeo, egoMat);
-    this.world.add(this.egoPoints);
-
-    // Tiny point-cloud accent at the roof lidar — returns only, no beam lines.
-    this.lidarAccent = this.createLidarAccent();
-    this.world.add(this.lidarAccent);
+    this.egoCar = createEgoCarMesh();
+    this.world.add(this.egoCar);
 
     if (this.mode === 'keyboard') {
       this.onKeyDown = (e) => this.keys.add(e.key.toLowerCase());
@@ -288,10 +277,15 @@ export class SlamScene implements SlamController {
     if (this.onVisibility) document.removeEventListener('visibilitychange', this.onVisibility);
     this.streetPoints.geometry.dispose();
     (this.streetPoints.material as THREE.Material).dispose();
-    this.egoPoints.geometry.dispose();
-    (this.egoPoints.material as THREE.Material).dispose();
-    this.lidarAccent.geometry.dispose();
-    (this.lidarAccent.material as THREE.Material).dispose();
+    this.egoCar.traverse((obj) => {
+      const mesh = obj as THREE.Mesh;
+      if (mesh.isMesh) {
+        mesh.geometry.dispose();
+        const mat = mesh.material;
+        if (Array.isArray(mat)) mat.forEach((m) => m.dispose());
+        else (mat as THREE.Material).dispose();
+      }
+    });
     this.renderer.dispose();
     this.renderer.domElement.remove();
   }
@@ -308,9 +302,6 @@ export class SlamScene implements SlamController {
     }
 
     this.placeAtProgress(this.progress);
-    this.sweepAngle = (this.sweepAngle + dt * 2.4) % (Math.PI * 2);
-    this.lidarAccent.position.set(0, 0, this.carZ);
-    this.lidarAccent.rotation.y = this.sweepAngle;
     this.renderer.render(this.scene, this.camera);
   }
 
@@ -329,26 +320,26 @@ export class SlamScene implements SlamController {
   }
 
   /**
-   * Centered chase along street-local +Z. Screen placement is handled by
-   * view-offset on desktop so the whole car + corridor sit in the right third.
+   * High / far chase along street-local +Z so the car reads small and both
+   * building rows stay visible. Desktop view-offset keeps the frame in the right third.
    */
   private placeAtProgress(t: number) {
     const zStart = 10;
     const zEnd = STREET_LENGTH - 48;
     this.carZ = zStart + t * (zEnd - zStart);
-    this.egoPoints.position.set(0, 0, this.carZ);
-    this.egoPoints.rotation.y = Math.sin(t * Math.PI * 2) * 0.02;
+    this.egoCar.position.set(0, 0, this.carZ);
+    this.egoCar.rotation.y = Math.sin(t * Math.PI * 2) * 0.02;
 
-    this.revealUniforms.uCarPos.value.set(0, 1.25, this.carZ);
+    this.revealUniforms.uCarPos.value.set(0, 0.95, this.carZ);
     // Open the capsule as you drive so the mapped trail grows along the path.
     this.revealUniforms.uTrail.value = THREE.MathUtils.lerp(14, LIDAR_TRAIL, t);
     this.revealUniforms.uForward.value = THREE.MathUtils.lerp(14, LIDAR_FORWARD, t);
     this.revealUniforms.uRange.value = THREE.MathUtils.lerp(22, LIDAR_RANGE, t);
     this.revealUniforms.uMaxHeight.value = THREE.MathUtils.lerp(5.2, LIDAR_MAX_HEIGHT, t);
 
-    // Elevated chase — car + near corridor fill the (offset) right-third frame.
-    this._camLocal.set(0.6, 3.8, this.carZ - 15);
-    this._lookLocal.set(0.2, 1.1, this.carZ + 32);
+    // Higher + farther back: car smaller, more façade visible in the right panel.
+    this._camLocal.set(0.8, 8.5, this.carZ - 28);
+    this._lookLocal.set(0.15, 1.4, this.carZ + 22);
 
     this.localToWorldXZ(this._camLocal, this._camWorld);
     this.localToWorldXZ(this._lookLocal, this._lookWorld);
@@ -360,40 +351,6 @@ export class SlamScene implements SlamController {
     const cos = Math.cos(STREET_YAW);
     const sin = Math.sin(STREET_YAW);
     out.set(local.x * cos + local.z * sin, local.y, -local.x * sin + local.z * cos);
-  }
-
-  /** Compact spinning point ring at the roof sensor — no rays/beams. */
-  private createLidarAccent(): THREE.Points {
-    const n = 36;
-    const positions = new Float32Array(n * 3);
-    const colors = new Float32Array(n * 3);
-    const cyan = new THREE.Color(0x9aefff);
-    const white = new THREE.Color(0xffffff);
-    for (let i = 0; i < n; i++) {
-      const a = (i / n) * Math.PI * 2;
-      const r = 0.55 + (i % 3) * 0.05;
-      positions[i * 3] = Math.cos(a) * r;
-      positions[i * 3 + 1] = 1.25;
-      positions[i * 3 + 2] = Math.sin(a) * r;
-      const c = i % 2 === 0 ? cyan : white;
-      colors[i * 3] = c.r;
-      colors[i * 3 + 1] = c.g;
-      colors[i * 3 + 2] = c.b;
-    }
-    const geo = new THREE.BufferGeometry();
-    geo.setAttribute('position', new THREE.BufferAttribute(positions, 3));
-    geo.setAttribute('color', new THREE.BufferAttribute(colors, 3));
-    const mat = new THREE.PointsMaterial({
-      size: 0.1,
-      sizeAttenuation: true,
-      vertexColors: true,
-      transparent: true,
-      opacity: 0.9,
-      depthWrite: false,
-      fog: false,
-      blending: THREE.AdditiveBlending,
-    });
-    return new THREE.Points(geo, mat);
   }
 }
 

@@ -251,40 +251,103 @@ export function buildPointCloudStreet(length = 200, density = 1): PointCloudStre
   return { positions, colors, count, length };
 }
 
-/** Minimal point-cloud ego car + roof lidar origin (local space around origin). */
-export function buildEgoCarPoints(): { positions: Float32Array; colors: Float32Array; count: number } {
-  const xs: number[] = [];
-  const ys: number[] = [];
-  const zs: number[] = [];
-  const cs: number[] = [];
-  const push: Push = (x, y, z, color) => {
-    xs.push(x);
-    ys.push(y);
-    zs.push(z);
-    cs.push(color.r, color.g, color.b);
-  };
+/**
+ * Compact solid ego car (street-local origin). Smaller than the old point-cloud
+ * silhouette so it scales naturally against the corridor when the camera is pulled back.
+ */
+export function createEgoCarMesh(): THREE.Group {
+  const car = new THREE.Group();
+  car.name = 'egoCar';
 
-  sampleBoxSurface(push, 0, 0.45, 0, 1.7, 0.55, 3.2, C.ego, 0.22);
-  sampleBoxSurface(push, 0, 0.9, -0.1, 1.4, 0.45, 1.6, C.egoGlass, 0.22);
-  push(-0.5, 0.48, 1.55, C.egoLight);
-  push(0.5, 0.48, 1.55, C.egoLight);
-  push(-0.5, 0.48, -1.55, C.egoTail);
-  push(0.5, 0.48, -1.55, C.egoTail);
-  for (let a = 0; a < Math.PI * 2; a += 0.35) {
-    push(Math.cos(a) * 0.2, 1.25, Math.sin(a) * 0.2, C.egoLidar);
-  }
-  push(0, 1.25, 0, C.egoLidar);
+  const bodyMat = new THREE.MeshStandardMaterial({
+    color: 0xd8dee6,
+    metalness: 0.48,
+    roughness: 0.42,
+  });
+  const glassMat = new THREE.MeshStandardMaterial({
+    color: 0x1a222c,
+    metalness: 0.2,
+    roughness: 0.15,
+    transparent: true,
+    opacity: 0.88,
+  });
+  const darkMat = new THREE.MeshStandardMaterial({
+    color: 0x1c1f24,
+    metalness: 0.4,
+    roughness: 0.55,
+  });
+  const headMat = new THREE.MeshStandardMaterial({
+    color: 0xfff2c8,
+    emissive: 0xffe08a,
+    emissiveIntensity: 0.55,
+    roughness: 0.4,
+  });
+  const tailMat = new THREE.MeshStandardMaterial({
+    color: 0xff3a3a,
+    emissive: 0xff1e1e,
+    emissiveIntensity: 0.7,
+    roughness: 0.45,
+  });
+  const lidarMat = new THREE.MeshStandardMaterial({
+    color: 0xd8e6f0,
+    metalness: 0.65,
+    roughness: 0.28,
+    emissive: 0x6a9bb8,
+    emissiveIntensity: 0.25,
+  });
 
-  const count = xs.length;
-  const positions = new Float32Array(count * 3);
-  const colors = new Float32Array(count * 3);
-  for (let i = 0; i < count; i++) {
-    positions[i * 3] = xs[i];
-    positions[i * 3 + 1] = ys[i];
-    positions[i * 3 + 2] = zs[i];
-    colors[i * 3] = cs[i * 3];
-    colors[i * 3 + 1] = cs[i * 3 + 1];
-    colors[i * 3 + 2] = cs[i * 3 + 2];
+  // Lower body + cabin (compact sedan proportions)
+  const body = new THREE.Mesh(new THREE.BoxGeometry(1.15, 0.38, 2.35), bodyMat);
+  body.position.y = 0.38;
+  body.castShadow = false;
+  car.add(body);
+
+  const cabin = new THREE.Mesh(new THREE.BoxGeometry(1.02, 0.34, 1.15), glassMat);
+  cabin.position.set(0, 0.68, -0.08);
+  car.add(cabin);
+
+  // Soft nose / trunk bevels via slightly inset boxes
+  const nose = new THREE.Mesh(new THREE.BoxGeometry(1.08, 0.22, 0.35), bodyMat);
+  nose.position.set(0, 0.4, 1.05);
+  car.add(nose);
+
+  const trunk = new THREE.Mesh(new THREE.BoxGeometry(1.08, 0.2, 0.28), bodyMat);
+  trunk.position.set(0, 0.4, -1.08);
+  car.add(trunk);
+
+  // Wheels
+  const wheelGeo = new THREE.CylinderGeometry(0.18, 0.18, 0.14, 12);
+  const wheelPositions: [number, number, number][] = [
+    [-0.52, 0.18, 0.72],
+    [0.52, 0.18, 0.72],
+    [-0.52, 0.18, -0.72],
+    [0.52, 0.18, -0.72],
+  ];
+  for (const [x, y, z] of wheelPositions) {
+    const wheel = new THREE.Mesh(wheelGeo, darkMat);
+    wheel.rotation.z = Math.PI / 2;
+    wheel.position.set(x, y, z);
+    car.add(wheel);
   }
-  return { positions, colors, count };
+
+  // Lights
+  const lampGeo = new THREE.BoxGeometry(0.22, 0.1, 0.06);
+  for (const x of [-0.38, 0.38]) {
+    const head = new THREE.Mesh(lampGeo, headMat);
+    head.position.set(x, 0.4, 1.2);
+    car.add(head);
+    const tail = new THREE.Mesh(lampGeo, tailMat);
+    tail.position.set(x, 0.4, -1.2);
+    car.add(tail);
+  }
+
+  // Roof lidar puck
+  const puck = new THREE.Mesh(new THREE.CylinderGeometry(0.14, 0.16, 0.1, 16), lidarMat);
+  puck.position.set(0, 0.92, -0.05);
+  car.add(puck);
+  const puckCap = new THREE.Mesh(new THREE.CylinderGeometry(0.1, 0.1, 0.04, 16), darkMat);
+  puckCap.position.set(0, 0.99, -0.05);
+  car.add(puckCap);
+
+  return car;
 }
