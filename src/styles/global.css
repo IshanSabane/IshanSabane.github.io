@@ -168,16 +168,12 @@ a:hover {
 
 .section {
   margin: 0;
-  padding: 2.25rem 0;
-  border-bottom: 1px solid var(--border);
+  padding: 2.5rem 0;
+  border-bottom: 0;
 }
 
 .section:first-child {
   padding-top: 0.35rem;
-}
-
-.section:last-of-type {
-  border-bottom: 0;
 }
 
 .section-head {
@@ -186,7 +182,7 @@ a:hover {
   align-items: end;
   justify-content: space-between;
   gap: 0.75rem;
-  margin-bottom: 1.15rem;
+  margin-bottom: 1.25rem;
 }
 
 .section-head a {
@@ -240,13 +236,13 @@ h3 {
 
 .page-header {
   margin: 0;
-  padding: 0.35rem 0 1.5rem;
-  border-bottom: 1px solid var(--border);
+  padding: 0.35rem 0 1.75rem;
+  border-bottom: 0;
 }
 
 .page-header.section {
   margin: 0;
-  padding: 0.35rem 0 1.5rem;
+  padding: 0.35rem 0 1.75rem;
 }
 
 .page-header .lede {
