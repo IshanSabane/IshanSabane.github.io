@@ -3,63 +3,94 @@ import { buildEgoCarPoints, buildPointCloudStreet } from './pointCloudStreet';
 import type { SlamControlMode, SlamController, SlamOptions } from './types';
 
 const STREET_LENGTH = 200;
-const REVEAL_RANGE = 22;
-const REVEAL_SOFT = 3.2;
-/** Gentle yaw so the corridor slips out from behind the left frosted sheet. */
-const STREET_YAW = THREE.MathUtils.degToRad(17);
-/** Chase from the left, looking across/right so the road emerges from under the
- *  frosted right edge (~55–60% x) and vanishes in the open right third (~78–85%). */
-const CAM_LOCAL_X = -14;
-const CAM_HEIGHT = 2.8;
-const CAM_BACK = 13;
-const LOOK_LOCAL_X = 62;
-const LOOK_HEIGHT = 1.15;
-const LOOK_AHEAD = 105;
+/** Mild yaw so the corridor still reads with depth in the right panel. */
+const STREET_YAW = THREE.MathUtils.degToRad(8);
+
+/** Desktop view-offset: place optical center ~81% across (open right third). */
+const DESKTOP_BREAKPOINT = 1024;
+const VIEW_CENTER_X = 0.835;
+
+/** Local lidar capsule — finite range + vertical FOV around the car / recent path. */
+const LIDAR_RANGE = 30;
+const LIDAR_LATERAL = 20;
+const LIDAR_MAX_HEIGHT = 7.0;
+const LIDAR_FORWARD = 22;
+const LIDAR_TRAIL = 42;
+const LIDAR_SOFT = 4.5;
 
 const revealVertex = /* glsl */ `
   attribute vec3 color;
   varying vec3 vColor;
-  varying float vStreetZ;
+  varying vec3 vLocal;
   void main() {
     vColor = color;
-    // Reveal is driven by street-local Z so world yaw does not break the frontier.
-    vStreetZ = position.z;
+    vLocal = position;
     vec4 mvPosition = modelViewMatrix * vec4(position, 1.0);
     gl_Position = projectionMatrix * mvPosition;
     float dist = length(mvPosition.xyz);
-    gl_PointSize = clamp(180.0 / max(dist, 1.0), 1.4, 3.6);
+    gl_PointSize = clamp(200.0 / max(dist, 1.0), 1.5, 3.8);
   }
 `;
 
 const revealFragment = /* glsl */ `
-  uniform float uRevealZ;
+  uniform vec3 uCarPos;
+  uniform float uRange;
+  uniform float uLateral;
+  uniform float uMaxHeight;
+  uniform float uForward;
+  uniform float uTrail;
   uniform float uSoft;
   uniform float uGhost;
   varying vec3 vColor;
-  varying float vStreetZ;
+  varying vec3 vLocal;
   void main() {
     vec2 c = gl_PointCoord - vec2(0.5);
     float d = dot(c, c);
     if (d > 0.25) discard;
 
-    float mapped = 1.0 - smoothstep(uRevealZ - uSoft * 0.35, uRevealZ + uSoft, vStreetZ);
-    float ahead = smoothstep(uRevealZ, uRevealZ + uSoft * 2.2, vStreetZ);
-    float ghost = (1.0 - mapped) * uGhost * (1.0 - ahead * 0.85);
+    float dx = vLocal.x - uCarPos.x;
+    float dz = vLocal.z - uCarPos.z;
+    float ahead = max(dz, 0.0);
+    float behind = max(-dz, 0.0);
 
-    if (mapped < 0.02 && ghost < 0.01) discard;
+    // Horizontal reach: full radius ahead, stretched trail behind along the path.
+    float horizAhead = length(vec2(dx, ahead));
+    float horizBehind = length(vec2(dx * 0.7, behind * (uRange / max(uTrail, 1.0))));
+    float horiz = mix(horizBehind, horizAhead, step(0.0, dz));
+    float rangeF = 1.0 - smoothstep(uRange * 0.55, uRange + uSoft * 0.25, horiz);
+
+    // Corridor band — wide enough to catch street-facing façades.
+    float lateralF = 1.0 - smoothstep(uLateral * 0.55, uLateral, abs(vLocal.x));
+
+    // Along-path window: recent trail + limited look-ahead (not the whole block).
+    float alongF =
+      smoothstep(-uTrail - uSoft, -uTrail + uSoft, dz) *
+      (1.0 - smoothstep(uForward, uForward + uSoft * 1.2, dz));
+
+    // Vertical FOV: lower/mid façade near the car; upper stories fall off hard.
+    float distXZ = length(vec2(dx, dz * 0.4));
+    float maxH = mix(uMaxHeight, uMaxHeight * 0.45, smoothstep(4.0, uRange, distXZ));
+    float heightF = 1.0 - smoothstep(maxH * 0.4, maxH, vLocal.y);
+
+    float mapped = rangeF * lateralF * alongF * heightF;
+    mapped = smoothstep(0.04, 0.42, mapped);
+
+    float ghost = (1.0 - mapped) * uGhost * lateralF * heightF *
+      (1.0 - smoothstep(uForward * 0.6, uForward + uSoft * 2.0, ahead));
+    if (mapped < 0.025 && ghost < 0.01) discard;
 
     float edge = 1.0 - smoothstep(0.12, 0.25, d);
-    vec3 col = mix(vec3(0.08, 0.1, 0.14), vColor, mapped);
-    float alpha = max(mapped * 0.95, ghost * 0.22) * edge;
+    vec3 col = mix(vec3(0.07, 0.09, 0.12), vColor, mapped);
+    float alpha = max(mapped * 0.97, ghost * 0.2) * edge;
     gl_FragColor = vec4(col, alpha);
   }
 `;
 
 /**
  * Pure point-cloud visual-SLAM street scene.
- * Street is gently yawed so the road enters bottom-left and converges to a
- * vanishing point in the open center-right margin; scroll maps color from darkness.
- * Drive progress stays along street-local +Z for future keyboard controls.
+ * Desktop (≥1024): view-offset parks the whole corridor in the open right third.
+ * Reveal is a local lidar capsule (range + height FOV) around the car / recent path.
+ * Drive progress stays on street-local +Z for future keyboard controls.
  */
 export class SlamScene implements SlamController {
   private renderer: THREE.WebGLRenderer;
@@ -68,11 +99,14 @@ export class SlamScene implements SlamController {
   private world: THREE.Group;
   private streetPoints: THREE.Points;
   private egoPoints: THREE.Points;
-  private sweepRing: THREE.Points;
-  private frontierRing: THREE.Points;
-  private sweepBeam: THREE.Line;
+  private lidarAccent: THREE.Points;
   private revealUniforms: {
-    uRevealZ: { value: number };
+    uCarPos: { value: THREE.Vector3 };
+    uRange: { value: number };
+    uLateral: { value: number };
+    uMaxHeight: { value: number };
+    uForward: { value: number };
+    uTrail: { value: number };
     uSoft: { value: number };
     uGhost: { value: number };
   };
@@ -125,9 +159,9 @@ export class SlamScene implements SlamController {
 
     this.scene = new THREE.Scene();
     this.scene.background = new THREE.Color(0x05070c);
-    this.scene.fog = new THREE.FogExp2(0x05070c, 0.012);
+    this.scene.fog = new THREE.FogExp2(0x05070c, 0.014);
 
-    this.camera = new THREE.PerspectiveCamera(58, w / h, 0.1, 320);
+    this.camera = new THREE.PerspectiveCamera(52, w / h, 0.1, 280);
 
     this.world = new THREE.Group();
     this.world.rotation.y = STREET_YAW;
@@ -140,9 +174,14 @@ export class SlamScene implements SlamController {
     streetGeo.setAttribute('color', new THREE.BufferAttribute(cloud.colors, 3));
 
     this.revealUniforms = {
-      uRevealZ: { value: 10 + REVEAL_RANGE },
-      uSoft: { value: REVEAL_SOFT },
-      uGhost: { value: 0.14 },
+      uCarPos: { value: new THREE.Vector3(0, 1.25, 12) },
+      uRange: { value: LIDAR_RANGE },
+      uLateral: { value: LIDAR_LATERAL },
+      uMaxHeight: { value: LIDAR_MAX_HEIGHT },
+      uForward: { value: LIDAR_FORWARD },
+      uTrail: { value: LIDAR_TRAIL },
+      uSoft: { value: LIDAR_SOFT },
+      uGhost: { value: 0.05 },
     };
 
     const streetMat = new THREE.ShaderMaterial({
@@ -161,7 +200,7 @@ export class SlamScene implements SlamController {
     egoGeo.setAttribute('position', new THREE.BufferAttribute(ego.positions, 3));
     egoGeo.setAttribute('color', new THREE.BufferAttribute(ego.colors, 3));
     const egoMat = new THREE.PointsMaterial({
-      size: 0.16,
+      size: 0.18,
       sizeAttenuation: true,
       vertexColors: true,
       transparent: true,
@@ -172,10 +211,9 @@ export class SlamScene implements SlamController {
     this.egoPoints = new THREE.Points(egoGeo, egoMat);
     this.world.add(this.egoPoints);
 
-    this.sweepRing = this.createSweepRing(72, 1.05);
-    this.frontierRing = this.createSweepRing(120, REVEAL_RANGE * 0.55);
-    this.sweepBeam = this.createSweepBeam();
-    this.world.add(this.sweepRing, this.frontierRing, this.sweepBeam);
+    // Tiny point-cloud accent at the roof lidar — returns only, no beam lines.
+    this.lidarAccent = this.createLidarAccent();
+    this.world.add(this.lidarAccent);
 
     if (this.mode === 'keyboard') {
       this.onKeyDown = (e) => this.keys.add(e.key.toLowerCase());
@@ -190,6 +228,7 @@ export class SlamScene implements SlamController {
     };
     document.addEventListener('visibilitychange', this.onVisibility);
 
+    this.applyViewOffset(w, h);
     this.placeAtProgress(0);
     this.renderer.render(this.scene, this.camera);
     options.onReady?.();
@@ -216,6 +255,7 @@ export class SlamScene implements SlamController {
     const w = this.container.clientWidth || window.innerWidth;
     const h = this.container.clientHeight || window.innerHeight;
     this.camera.aspect = w / h;
+    this.applyViewOffset(w, h);
     this.camera.updateProjectionMatrix();
     this.renderer.setSize(w, h, false);
   }
@@ -250,12 +290,8 @@ export class SlamScene implements SlamController {
     (this.streetPoints.material as THREE.Material).dispose();
     this.egoPoints.geometry.dispose();
     (this.egoPoints.material as THREE.Material).dispose();
-    this.sweepRing.geometry.dispose();
-    (this.sweepRing.material as THREE.Material).dispose();
-    this.frontierRing.geometry.dispose();
-    (this.frontierRing.material as THREE.Material).dispose();
-    this.sweepBeam.geometry.dispose();
-    (this.sweepBeam.material as THREE.Material).dispose();
+    this.lidarAccent.geometry.dispose();
+    (this.lidarAccent.material as THREE.Material).dispose();
     this.renderer.dispose();
     this.renderer.domElement.remove();
   }
@@ -272,30 +308,47 @@ export class SlamScene implements SlamController {
     }
 
     this.placeAtProgress(this.progress);
-    this.sweepAngle = (this.sweepAngle + dt * 2.8) % (Math.PI * 2);
-    this.updateSweepVisuals();
+    this.sweepAngle = (this.sweepAngle + dt * 2.4) % (Math.PI * 2);
+    this.lidarAccent.position.set(0, 0, this.carZ);
+    this.lidarAccent.rotation.y = this.sweepAngle;
     this.renderer.render(this.scene, this.camera);
   }
 
   /**
-   * Chase along street-local +Z for scroll/keyboard reuse.
-   * Framed for the desktop left-sheet layout: corridor overlaps the frosted
-   * right edge and opens into the clear right-third SLAM viewport.
+   * Shift the projection so the chase framing lands in the open right third on
+   * desktop. Mobile/tablet keep a normal centered frustum.
+   */
+  private applyViewOffset(w: number, h: number) {
+    if (w >= DESKTOP_BREAKPOINT) {
+      // Negative offsetX shifts rendered content toward the right of the canvas.
+      const shift = (VIEW_CENTER_X - 0.5) * w;
+      this.camera.setViewOffset(w, h, -shift, 0, w, h);
+    } else {
+      this.camera.clearViewOffset();
+    }
+  }
+
+  /**
+   * Centered chase along street-local +Z. Screen placement is handled by
+   * view-offset on desktop so the whole car + corridor sit in the right third.
    */
   private placeAtProgress(t: number) {
-    const zStart = 8;
+    const zStart = 10;
     const zEnd = STREET_LENGTH - 48;
     this.carZ = zStart + t * (zEnd - zStart);
     this.egoPoints.position.set(0, 0, this.carZ);
     this.egoPoints.rotation.y = Math.sin(t * Math.PI * 2) * 0.02;
 
-    // Mapped points reach into the open right third; still dark beyond the frontier.
-    const range = THREE.MathUtils.lerp(55, 85, t);
-    this.revealUniforms.uRevealZ.value = this.carZ + range;
-    this.revealUniforms.uSoft.value = REVEAL_SOFT;
+    this.revealUniforms.uCarPos.value.set(0, 1.25, this.carZ);
+    // Open the capsule as you drive so the mapped trail grows along the path.
+    this.revealUniforms.uTrail.value = THREE.MathUtils.lerp(14, LIDAR_TRAIL, t);
+    this.revealUniforms.uForward.value = THREE.MathUtils.lerp(14, LIDAR_FORWARD, t);
+    this.revealUniforms.uRange.value = THREE.MathUtils.lerp(22, LIDAR_RANGE, t);
+    this.revealUniforms.uMaxHeight.value = THREE.MathUtils.lerp(5.2, LIDAR_MAX_HEIGHT, t);
 
-    this._camLocal.set(CAM_LOCAL_X, CAM_HEIGHT, this.carZ - CAM_BACK);
-    this._lookLocal.set(LOOK_LOCAL_X, LOOK_HEIGHT, this.carZ + LOOK_AHEAD);
+    // Elevated chase — car + near corridor fill the (offset) right-third frame.
+    this._camLocal.set(0.6, 3.8, this.carZ - 15);
+    this._lookLocal.set(0.2, 1.1, this.carZ + 32);
 
     this.localToWorldXZ(this._camLocal, this._camWorld);
     this.localToWorldXZ(this._lookLocal, this._lookWorld);
@@ -303,23 +356,24 @@ export class SlamScene implements SlamController {
     this.camera.lookAt(this._lookWorld);
   }
 
-  /** Apply STREET_YAW to a street-local point (y unchanged). */
   private localToWorldXZ(local: THREE.Vector3, out: THREE.Vector3) {
     const cos = Math.cos(STREET_YAW);
     const sin = Math.sin(STREET_YAW);
     out.set(local.x * cos + local.z * sin, local.y, -local.x * sin + local.z * cos);
   }
 
-  private createSweepRing(n: number, radius: number): THREE.Points {
+  /** Compact spinning point ring at the roof sensor — no rays/beams. */
+  private createLidarAccent(): THREE.Points {
+    const n = 36;
     const positions = new Float32Array(n * 3);
     const colors = new Float32Array(n * 3);
-    const cyan = new THREE.Color(0x7af0ff);
+    const cyan = new THREE.Color(0x9aefff);
     const white = new THREE.Color(0xffffff);
     for (let i = 0; i < n; i++) {
       const a = (i / n) * Math.PI * 2;
-      const r = radius + (i % 3) * 0.06;
+      const r = 0.55 + (i % 3) * 0.05;
       positions[i * 3] = Math.cos(a) * r;
-      positions[i * 3 + 1] = 1.2 + (i % 5) * 0.08;
+      positions[i * 3 + 1] = 1.25;
       positions[i * 3 + 2] = Math.sin(a) * r;
       const c = i % 2 === 0 ? cyan : white;
       colors[i * 3] = c.r;
@@ -330,59 +384,16 @@ export class SlamScene implements SlamController {
     geo.setAttribute('position', new THREE.BufferAttribute(positions, 3));
     geo.setAttribute('color', new THREE.BufferAttribute(colors, 3));
     const mat = new THREE.PointsMaterial({
-      size: radius > 5 ? 0.22 : 0.13,
+      size: 0.1,
       sizeAttenuation: true,
       vertexColors: true,
       transparent: true,
-      opacity: 0.92,
+      opacity: 0.9,
       depthWrite: false,
       fog: false,
       blending: THREE.AdditiveBlending,
     });
     return new THREE.Points(geo, mat);
-  }
-
-  private createSweepBeam(): THREE.Line {
-    const positions = new Float32Array(6);
-    const geo = new THREE.BufferGeometry();
-    geo.setAttribute('position', new THREE.BufferAttribute(positions, 3));
-    const mat = new THREE.LineBasicMaterial({
-      color: 0xa8f7ff,
-      transparent: true,
-      opacity: 0.55,
-      depthWrite: false,
-      fog: false,
-      blending: THREE.AdditiveBlending,
-    });
-    return new THREE.Line(geo, mat);
-  }
-
-  private updateSweepVisuals() {
-    const z = this.carZ;
-    const y = 1.25;
-    this.sweepRing.position.set(0, 0, z);
-    this.sweepRing.rotation.y = this.sweepAngle;
-
-    // Bright mapping frontier: vertical scan curtain across the corridor at reveal Z
-    const frontierZ = this.revealUniforms.uRevealZ.value;
-    this.frontierRing.position.set(0, 0, frontierZ);
-    const fPos = this.frontierRing.geometry.getAttribute('position') as THREE.BufferAttribute;
-    for (let i = 0; i < fPos.count; i++) {
-      const t = i / Math.max(1, fPos.count - 1);
-      const sweep = (this.sweepAngle / (Math.PI * 2) + t) % 1;
-      const rx = THREE.MathUtils.lerp(-12, 12, sweep);
-      const ry = 0.15 + (i % 11) * 0.85;
-      const rz = Math.sin(this.sweepAngle + i * 0.2) * 0.8;
-      fPos.setXYZ(i, rx, ry, rz);
-    }
-    fPos.needsUpdate = true;
-
-    const beam = this.sweepBeam.geometry.getAttribute('position') as THREE.BufferAttribute;
-    const sweepX = Math.cos(this.sweepAngle) * 11;
-    const by = 0.4 + Math.abs(Math.sin(this.sweepAngle)) * 7;
-    beam.setXYZ(0, 0, y, z);
-    beam.setXYZ(1, sweepX, by, frontierZ);
-    beam.needsUpdate = true;
   }
 }
 
