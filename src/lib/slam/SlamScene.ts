@@ -226,13 +226,15 @@ export class SlamScene implements SlamController {
 
     this.camera.position.copy(camWorld);
     this.camera.lookAt(targetWorld);
+    this.camera.updateMatrixWorld(true);
 
     // Shift camera opposite the desired screen position of the car:
     // t=0 → car BL (camera right + up); t=1 → car TR (camera left + down).
+    // Keep bias moderate so the cobalt car + lidar stay on-screen in the margins.
     const right = new THREE.Vector3().setFromMatrixColumn(this.camera.matrixWorld, 0);
     const up = new THREE.Vector3().setFromMatrixColumn(this.camera.matrixWorld, 1);
-    const shiftRight = THREE.MathUtils.lerp(6.5, -7.5, t);
-    const shiftUp = THREE.MathUtils.lerp(4.2, -3.8, t);
+    const shiftRight = THREE.MathUtils.lerp(5.2, -5.8, t);
+    const shiftUp = THREE.MathUtils.lerp(3.4, -2.8, t);
     this.camera.position.addScaledVector(right, shiftRight);
     this.camera.position.addScaledVector(up, shiftUp);
     this.camera.lookAt(targetWorld);
