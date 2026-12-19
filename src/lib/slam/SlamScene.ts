@@ -193,23 +193,22 @@ export class SlamScene implements SlamController {
   }
 
   /**
-   * Scroll 0 → car near start (screen bottom-left open margin).
-   * Scroll 1 → car near end (screen top-right open margin).
-   * Camera stays mostly fixed in an elevated oblique frame so the car
-   * travels across the viewport along the BL→TR diagonal (not locked mid-frame).
+   * Scroll 0 → car framed in the bottom-left open margin.
+   * Scroll 1 → car framed in the top-right open margin.
+   * Follow the car closely enough to keep cobalt body + lidar crisp, then
+   * bias the camera along its local right/up so the subject sweeps BL→TR
+   * across the frosted center column.
    */
   private placeAtProgress(t: number) {
-    const zStart = 18;
-    const zEnd = STREET_LENGTH - 36;
+    const zStart = 12;
+    const zEnd = STREET_LENGTH - 30;
     const z = zStart + t * (zEnd - zStart);
     this.car.position.set(0, 0, z);
     this.car.rotation.y = Math.sin(t * Math.PI * 2) * 0.035;
 
-    // Mostly-fixed elevated oblique camera (pre-yaw local space).
-    // Only a light track so the far car stays readable at TR without
-    // pinning the ego vehicle to one screen position.
-    const localCam = new THREE.Vector3(-36, 32, 8 + t * 48);
-    const localTarget = new THREE.Vector3(-1, 0.4, 95 + t * 70);
+    // Close elevated 3/4 follow (pre-yaw). World yaw makes the street read BL→TR.
+    const localCam = new THREE.Vector3(-14, 12, z - 11);
+    const localTarget = new THREE.Vector3(0.4, 1.0, z + 12);
 
     const yaw = this.worldYaw;
     const cos = Math.cos(yaw);
@@ -225,7 +224,17 @@ export class SlamScene implements SlamController {
       -localTarget.x * sin + localTarget.z * cos,
     );
 
-    this.camera.position.lerp(camWorld, 0.22);
+    this.camera.position.copy(camWorld);
+    this.camera.lookAt(targetWorld);
+
+    // Shift camera opposite the desired screen position of the car:
+    // t=0 → car BL (camera right + up); t=1 → car TR (camera left + down).
+    const right = new THREE.Vector3().setFromMatrixColumn(this.camera.matrixWorld, 0);
+    const up = new THREE.Vector3().setFromMatrixColumn(this.camera.matrixWorld, 1);
+    const shiftRight = THREE.MathUtils.lerp(6.5, -7.5, t);
+    const shiftUp = THREE.MathUtils.lerp(4.2, -3.8, t);
+    this.camera.position.addScaledVector(right, shiftRight);
+    this.camera.position.addScaledVector(up, shiftUp);
     this.camera.lookAt(targetWorld);
   }
 
