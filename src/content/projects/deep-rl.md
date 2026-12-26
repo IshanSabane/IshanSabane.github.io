@@ -4,7 +4,7 @@ summary: Training a robotic arm across tasks in a single life without resets, wi
 image: /images/projects/deep-rl.jpg
 github: https://github.com/IshanSabane/CS224R-Deep-Reinforcement-Learning
 tags: [RL, robotics, CS224R]
-order: 5
+order: 3
 featured: true
 ---
 

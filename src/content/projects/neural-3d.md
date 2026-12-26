@@ -5,7 +5,7 @@ image: /images/projects/neural-3d.jpg
 # TODO: github — previous CS348N-Neural_Geometry URL 404'd
 github: null
 tags: [3D, generative, CS348N]
-order: 6
+order: 1
 featured: true
 todos: []
 ---

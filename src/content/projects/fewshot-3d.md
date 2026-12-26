@@ -5,7 +5,7 @@ image: /images/projects/fewshot-3d.jpg
 github: https://github.com/IshanSabane/Enhancing-Autonomous-Navigation-Few-Shot-3D-Object-Detection-Using-Depth-Supervision
 paper: https://arxiv.org/pdf/2311.12854.pdf
 tags: [3D detection, DETR, few-shot]
-order: 4
+order: 2
 featured: true
 todos:
   - Confirm arXiv abs page and citation metadata

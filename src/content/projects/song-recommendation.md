@@ -5,8 +5,8 @@ image: /images/projects/song-rec.jpg
 # TODO: github — previous EE269-MusicRec URL 404'd
 github: null
 tags: [audio, recommendations, EE269]
-order: 2
-featured: true
+order: 5
+featured: false
 todos: []
 ---
 

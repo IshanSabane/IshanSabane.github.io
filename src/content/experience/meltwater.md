@@ -1,13 +1,13 @@
 ---
 company: Meltwater
-# TODO: exact title and employment dates
+# TODO: exact title
 role: ""
-start: ""
-end: ""
+start: "2024-08"
+end: "2025-11"
 logo: /images/logos/meltwater.webp
 kind: full-time
 order: 2
 todos: []
 ---
 
-Shipped **RAG agents** and **DeepEval**-based evaluation for production retrieval systems.
+Designed **agentic architectures**, **RAG**, and **evaluation pipelines** for the MIRA chatbot, including feedback classification and automated ticketing, alongside news notification and alerting features.
