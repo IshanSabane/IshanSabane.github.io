@@ -1,0 +1,67 @@
+---
+interface Props {
+  title: string;
+  summary: string;
+  href?: string | null;
+  image?: string | null;
+  meta?: string;
+  tags?: string[];
+  external?: boolean;
+}
+
+const {
+  title,
+  summary,
+  href,
+  image,
+  meta,
+  tags = [],
+  external = false,
+} = Astro.props;
+
+const Tag = href ? 'a' : 'div';
+---
+<Tag
+  class="entry-card"
+  href={href ?? undefined}
+  target={external && href ? '_blank' : undefined}
+  rel={external && href ? 'noopener noreferrer' : undefined}
+>
+  <h3>{title}</h3>
+  {(meta || tags.length > 0) && (
+    <div class="entry-meta">
+      {meta && <span>{meta}</span>}
+      {tags.map((tag) => <span class="tag">{tag}</span>)}
+    </div>
+  )}
+  {image && (
+    <>
+      <hr class="entry-rule" />
+      <img src={image} alt="" loading="lazy" width="640" height="400" />
+    </>
+  )}
+  <p class="muted" style="margin:0">{summary}</p>
+</Tag>
+
+<style>
+  .entry-card h3 {
+    font-size: 1.05rem;
+    letter-spacing: -0.02em;
+  }
+
+  .entry-rule {
+    border: 0;
+    border-top: 1px solid var(--border);
+    margin: 0.15rem 0 0;
+  }
+
+  .entry-card img {
+    width: 100%;
+    max-height: 11rem;
+    aspect-ratio: auto;
+    object-fit: contain;
+    object-position: center;
+    border-radius: 0;
+    background: transparent;
+  }
+</style>

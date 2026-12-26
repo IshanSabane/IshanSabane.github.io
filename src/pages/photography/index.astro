@@ -1,0 +1,30 @@
+---
+import { getCollection } from 'astro:content';
+import BaseLayout from '../../layouts/BaseLayout.astro';
+
+const photos = (await getCollection('photography')).sort((a, b) => a.data.order - b.data.order);
+---
+<BaseLayout title="Photography" description="Photography gallery scaffold — replace placeholders with real frames.">
+  <section class="page-header section">
+    <h1>Photography</h1>
+    <p class="lede">
+      Scaffold for future frames. Replace images in <code>public/images/photography/</code> and update the Markdown entries.
+    </p>
+  </section>
+
+  <section class="entry-stack section">
+    {photos.map((photo) => (
+      <figure class="entry-card" style="margin:0">
+        <img src={photo.data.image} alt={photo.data.title} loading="lazy" />
+        <figcaption>
+          <div class="entry-meta">
+            {photo.data.location && <span>{photo.data.location}</span>}
+            {photo.data.date && <span>{photo.data.date}</span>}
+          </div>
+          <h3 style="margin-top:0.45rem">{photo.data.title}</h3>
+          {photo.data.caption && <p class="muted" style="margin:0.35rem 0 0">{photo.data.caption}</p>}
+        </figcaption>
+      </figure>
+    ))}
+  </section>
+</BaseLayout>

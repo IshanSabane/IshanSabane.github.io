@@ -1,0 +1,5 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="800" height="500" viewBox="0 0 800 500" fill="none">
+  <rect width="800" height="500" fill="#f2f5f8"/>
+  <circle cx="400" cy="230" r="70" stroke="#0f8f84" stroke-opacity="0.4" stroke-width="2"/>
+  <text x="400" y="360" text-anchor="middle" fill="#4b5c6b" font-family="Segoe UI, sans-serif" font-size="24">Frame 02</text>
+</svg>

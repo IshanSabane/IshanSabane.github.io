@@ -1,0 +1,13 @@
+---
+title: Neural Networks for 3D Generation
+summary: Hierarchical graph networks for 3D shape generation with smooth embedding-space interpolation.
+image: /images/projects/neural-3d.jpg
+# TODO: github — previous CS348N-Neural_Geometry URL 404'd
+github: null
+tags: [3D, generative, CS348N]
+order: 1
+featured: true
+todos: []
+---
+
+Hierarchical graph networks for 3D shape generation allow smooth interpolation in embedding space. Shape generation can be steered using start and end chair shapes to produce novel shapes.
